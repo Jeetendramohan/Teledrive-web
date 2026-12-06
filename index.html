@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.5</title>
+    <title>TeleCloud Drive v10.6</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -613,6 +613,7 @@
         const MAX_THUMB_CONCURRENCY = 4; // Rate-limit & GPU safety for uncached thumbnails
         const GRID_IMAGE_FALLBACK_MAX_BYTES = 5 * 1024 * 1024; // 5 MB guard for grid cards without thumbFileId
         const MIN_UPLOAD_INTERVAL_MS = 1500; // Smart pacing for fast/small uploads
+        const SYNC_TIMEOUT_MS = 15000; // 15s timeout so Sync never hangs forever
 
         if ("scrollRestoration" in history) {
             history.scrollRestoration = "manual";
@@ -626,9 +627,34 @@
         let licenseKey = localStorage.getItem("td_key") || "";
         let botToken = localStorage.getItem("td_token") || "";
         let chatId = localStorage.getItem("td_chatId") || "";
+        let activeSyncController = null;
 
         function isPrivateMode() {
             return authMode === "private" && Boolean(appPassword);
+        }
+
+        function getAccountCacheKey() {
+            return isPrivateMode() ? "private" : `custom:${licenseKey}:${chatId}`;
+        }
+
+        async function fetchWithTimeout(url, options = {}, timeoutMs = SYNC_TIMEOUT_MS, externalSignal = null) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort("timeout"), timeoutMs);
+            const onExternalAbort = () => controller.abort("cancelled");
+            if (externalSignal) {
+                if (externalSignal.aborted) {
+                    clearTimeout(timer);
+                    controller.abort("cancelled");
+                } else {
+                    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+                }
+            }
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+                if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
+            }
         }
 
         async function ensureMediaToken(forceRefresh = false) {
@@ -639,10 +665,10 @@
             if (mediaTokenPromise) return mediaTokenPromise;
             mediaTokenPromise = (async () => {
                 try {
-                    const res = await fetch(`${WORKER_BASE}/api/token`, {
+                    const res = await fetchWithTimeout(`${WORKER_BASE}/api/token`, {
                         method: "POST",
                         headers: { "X-App-Password": appPassword }
-                    });
+                    }, 10000);
                     if (res.ok) {
                         const data = await res.json();
                         if (data && data.ok && data.token) {
@@ -921,7 +947,7 @@
             } catch (e) {}
         }
 
-        // --- IndexedDB 2: Lightweight Local Thumbnail Cache (v10.1: Cap 250, Max 150KB) ---
+        // --- IndexedDB 2: Lightweight Local Thumbnail Cache (Cap 250, Max 150KB) ---
         const THUMB_DB_NAME = "TeleCloudThumbCacheDB";
         const THUMB_STORE = "thumbs";
         const MAX_CACHED_THUMBS = 250;
@@ -1020,6 +1046,65 @@
             } catch (e) {}
         }
 
+        // --- IndexedDB 3: Instant Local File-List Cache (v10.6) ---
+        const DATA_CACHE_DB = "TeleCloudDataCacheDB";
+        const DATA_CACHE_STORE = "snapshots";
+        let dataCacheDbPromise = null;
+
+        function openDataCacheDB() {
+            if (dataCacheDbPromise) return dataCacheDbPromise;
+            dataCacheDbPromise = new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject("No IDB");
+                const req = indexedDB.open(DATA_CACHE_DB, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(DATA_CACHE_STORE)) {
+                        db.createObjectStore(DATA_CACHE_STORE, { keyPath: "id" });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            return dataCacheDbPromise;
+        }
+
+        async function saveCloudDataToCache() {
+            try {
+                const db = await openDataCacheDB();
+                const tx = db.transaction(DATA_CACHE_STORE, "readwrite");
+                tx.objectStore(DATA_CACHE_STORE).put({
+                    id: getAccountCacheKey(),
+                    files: fileHistory,
+                    trash: trashHistory,
+                    ts: Date.now()
+                });
+            } catch (e) {}
+        }
+
+        async function loadCloudDataFromCache() {
+            try {
+                const db = await openDataCacheDB();
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(DATA_CACHE_STORE, "readonly");
+                    const req = tx.objectStore(DATA_CACHE_STORE).get(getAccountCacheKey());
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) { return null; }
+        }
+
+        async function clearCloudDataCache() {
+            try {
+                const db = await openDataCacheDB();
+                await new Promise((resolve) => {
+                    const tx = db.transaction(DATA_CACHE_STORE, "readwrite");
+                    tx.objectStore(DATA_CACHE_STORE).clear();
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                });
+            } catch (e) {}
+        }
+
         async function acquireWakeLock() {
             try {
                 if ("wakeLock" in navigator && !wakeLock) {
@@ -1053,7 +1138,7 @@
             if (document.visibilityState === "visible") {
                 if (isPrivateMode()) ensureMediaToken();
                 autoResumeInterruptedUploads();
-                const hasRunning = uploadTasks.some(t => t.status === "uploading" || t.status === "queued");
+                const hasRunning = uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting");
                 if (hasRunning) acquireWakeLock();
             }
         });
@@ -1063,7 +1148,7 @@
         });
 
         window.addEventListener("beforeunload", (e) => {
-            if (isSyncing || uploadTasks.some(t => t.status === "uploading" || t.status === "queued")) {
+            if (isSyncing || uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting")) {
                 e.preventDefault();
                 e.returnValue = "";
             }
@@ -1334,7 +1419,7 @@
                         document.body.appendChild(iframe);
                         setTimeout(() => {
                             iframe.remove();
-                            if (!uploadTasks.some(t => t.status === "uploading" || t.status === "queued")) releaseWakeLock();
+                            if (!uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting")) releaseWakeLock();
                         }, 60000);
                         showStatus("Streaming download started! Keep this tab open until complete.");
                         return;
@@ -1371,7 +1456,7 @@
             } catch (e) {
                 showStatus("Download failed. Please try again.");
             } finally {
-                if (!uploadTasks.some(t => t.status === "uploading" || t.status === "queued")) releaseWakeLock();
+                if (!uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting")) releaseWakeLock();
             }
         }
 
@@ -1501,10 +1586,10 @@
 
             showStatus("Verifying password...", false);
             try {
-                const res = await fetch(`${WORKER_BASE}/api/login`, {
+                const res = await fetchWithTimeout(`${WORKER_BASE}/api/login`, {
                     method: "POST",
                     headers: { "X-App-Password": pwd }
-                });
+                }, 15000);
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data.ok) {
                     authMode = "private";
@@ -1541,7 +1626,7 @@
 
             showStatus("Verifying license key...", false);
             try {
-                const res = await fetch(`${FIREBASE_URL}valid_keys/${encodeURIComponent(k)}.json`);
+                const res = await fetchWithTimeout(`${FIREBASE_URL}valid_keys/${encodeURIComponent(k)}.json`, {}, 15000);
                 const val = await res.json();
                 if (val === true || val === "true") {
                     authMode = "custom";
@@ -1566,7 +1651,8 @@
         }
 
         function confirmLogout() {
-            openConfirm("Sign Out?", "Are you sure you want to sign out of TeleCloud Drive?", "Sign Out", "btn-danger", () => {
+            openConfirm("Sign Out?", "Are you sure you want to sign out of TeleCloud Drive?", "Sign Out", "btn-danger", async () => {
+                await clearCloudDataCache();
                 localStorage.removeItem("td_auth_mode");
                 localStorage.removeItem("td_app_pwd");
                 localStorage.removeItem("td_key");
@@ -1586,71 +1672,108 @@
             updateSortLabel();
             updateViewUI();
             window.scrollTo(0, 0);
-            if (isPrivateMode()) await ensureMediaToken();
-            fetchFromCloud();
+
+            let hasCache = false;
+            const cached = await loadCloudDataFromCache();
+            if (cached && Array.isArray(cached.files)) {
+                fileHistory = cached.files;
+                trashHistory = Array.isArray(cached.trash) ? cached.trash : [];
+                renderFiles();
+                hasCache = true;
+            }
+
+            if (isPrivateMode()) ensureMediaToken();
+            fetchFromCloud({ silent: hasCache });
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.5 Hybrid) ---
-        async function fetchFromCloud() {
-            showStatus("Syncing...", false);
-            try {
-                let fObj = null;
-                let tObj = null;
+        // --- PER-FILE FIREBASE SYNC (v10.6 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        async function fetchFromCloud(opts = {}) {
+            const silent = Boolean(opts.silent);
+            if (activeSyncController) {
+                try { activeSyncController.abort(); } catch (e) {}
+            }
+            const controller = new AbortController();
+            activeSyncController = controller;
 
-                if (isPrivateMode()) {
-                    const res = await fetch(`${WORKER_BASE}/api/data`, {
-                        method: "GET",
-                        headers: { "X-App-Password": appPassword }
-                    });
-                    if (res.status === 401) {
-                        showStatus("Password invalid or changed. Please sign in again.");
-                        localStorage.removeItem("td_auth_mode");
-                        localStorage.removeItem("td_app_pwd");
-                        setTimeout(() => location.reload(), 1200);
-                        return;
+            if (!silent) showStatus("Syncing...", false);
+
+            for (let attempt = 1; attempt <= 2; attempt++) {
+                if (activeSyncController !== controller) return;
+                try {
+                    let fObj = null;
+                    let tObj = null;
+
+                    if (isPrivateMode()) {
+                        const res = await fetchWithTimeout(`${WORKER_BASE}/api/data`, {
+                            method: "GET",
+                            headers: { "X-App-Password": appPassword }
+                        }, SYNC_TIMEOUT_MS, controller.signal);
+
+                        if (activeSyncController !== controller) return;
+                        if (res.status === 401) {
+                            showStatus("Password invalid or changed. Please sign in again.");
+                            await clearCloudDataCache();
+                            localStorage.removeItem("td_auth_mode");
+                            localStorage.removeItem("td_app_pwd");
+                            setTimeout(() => location.reload(), 1200);
+                            return;
+                        }
+                        if (!res.ok) throw new Error("HTTP " + res.status);
+                        const payload = await res.json();
+                        fObj = payload.files || {};
+                        tObj = payload.trash || {};
+                    } else {
+                        const base = dbChannelBase();
+                        const [fRes, tRes] = await Promise.all([
+                            fetchWithTimeout(`${base}/files.json`, {}, SYNC_TIMEOUT_MS, controller.signal),
+                            fetchWithTimeout(`${base}/trash.json`, {}, SYNC_TIMEOUT_MS, controller.signal)
+                        ]);
+                        if (activeSyncController !== controller) return;
+                        if (!fRes.ok || !tRes.ok) throw new Error("HTTP error");
+                        fObj = await fRes.json();
+                        tObj = await tRes.json();
                     }
-                    if (!res.ok) throw new Error("HTTP error");
-                    const payload = await res.json();
-                    fObj = payload.files || {};
-                    tObj = payload.trash || {};
-                } else {
-                    const base = dbChannelBase();
-                    const [fRes, tRes] = await Promise.all([
-                        fetch(`${base}/files.json`),
-                        fetch(`${base}/trash.json`)
-                    ]);
-                    if (!fRes.ok || !tRes.ok) throw new Error("HTTP error");
-                    fObj = await fRes.json();
-                    tObj = await tRes.json();
-                }
 
-                fileHistory = [];
-                if (fObj && typeof fObj === "object") {
-                    Object.keys(fObj).forEach(k => {
-                        if (fObj[k] && typeof fObj[k] === "object") {
-                            fObj[k].id = k;
-                            fileHistory.push(fObj[k]);
-                        }
-                    });
-                }
-                fileHistory.sort((a, b) => (a.uploadedAt || 0) - (b.uploadedAt || 0));
+                    if (activeSyncController !== controller) return;
 
-                trashHistory = [];
-                if (tObj && typeof tObj === "object") {
-                    Object.keys(tObj).forEach(k => {
-                        if (tObj[k] && typeof tObj[k] === "object") {
-                            tObj[k].id = k;
-                            trashHistory.push(tObj[k]);
-                        }
-                    });
-                }
-                trashHistory.sort((a, b) => (a.uploadedAt || 0) - (b.uploadedAt || 0));
+                    fileHistory = [];
+                    if (fObj && typeof fObj === "object") {
+                        Object.keys(fObj).forEach(k => {
+                            if (fObj[k] && typeof fObj[k] === "object") {
+                                fObj[k].id = k;
+                                fileHistory.push(fObj[k]);
+                            }
+                        });
+                    }
+                    fileHistory.sort((a, b) => (a.uploadedAt || 0) - (b.uploadedAt || 0));
 
-                renderFiles();
-                showStatus("Synced.");
-            } catch (e) {
-                showStatus("Failed to sync with cloud.");
+                    trashHistory = [];
+                    if (tObj && typeof tObj === "object") {
+                        Object.keys(tObj).forEach(k => {
+                            if (tObj[k] && typeof tObj[k] === "object") {
+                                tObj[k].id = k;
+                                trashHistory.push(tObj[k]);
+                            }
+                        });
+                    }
+                    trashHistory.sort((a, b) => (a.uploadedAt || 0) - (b.uploadedAt || 0));
+
+                    saveCloudDataToCache();
+                    renderFiles({ keepScroll: true });
+                    if (!silent) showStatus("Synced.");
+                    if (activeSyncController === controller) activeSyncController = null;
+                    return;
+                } catch (e) {
+                    if (activeSyncController !== controller) return;
+                    if (attempt === 1) {
+                        if (!silent) showStatus("Slow network, retrying sync...", false);
+                        continue;
+                    }
+                    if (activeSyncController === controller) activeSyncController = null;
+                    if (silent) showStatus("Offline mode — showing cached list.");
+                    else showStatus("Sync timed out. Tap Sync to try again.");
+                }
             }
         }
 
@@ -1660,22 +1783,23 @@
             try {
                 let res;
                 if (isPrivateMode()) {
-                    res = await fetch(`${WORKER_BASE}/api/data`, {
+                    res = await fetchWithTimeout(`${WORKER_BASE}/api/data`, {
                         method: "PATCH",
                         headers: {
                             "Content-Type": "application/json",
                             "X-App-Password": appPassword
                         },
                         body: JSON.stringify(updates)
-                    });
+                    }, 20000);
                 } else {
-                    res = await fetch(`${dbChannelBase()}.json`, {
+                    res = await fetchWithTimeout(`${dbChannelBase()}.json`, {
                         method: "PATCH",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(updates)
-                    });
+                    }, 20000);
                 }
                 if (!res.ok) throw new Error("HTTP " + res.status);
+                saveCloudDataToCache();
                 return true;
             } catch (e) {
                 showStatus("Cloud sync failed! Please check your connection.");
@@ -2340,7 +2464,7 @@
             };
         }
 
-        // --- Incremental Infinite Scroll Renderer (v10.5 Scroll-Safe + Size Guard) ---
+        // --- Incremental Infinite Scroll Renderer (v10.6 Scroll-Safe + Size Guard) ---
         let activeRenderList = [];
         let activeRenderIsTrash = false;
         let renderedCount = 0;
