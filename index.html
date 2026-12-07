@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.7</title>
+    <title>TeleCloud Drive v10.7.1</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -135,13 +135,20 @@
         .controls-wrap { padding: 12px 16px 6px; display: flex; flex-direction: column; gap: 10px; }
         .search-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
         .search-box { position: relative; flex: 1; min-width: 0; }
-        .search-box input { width: 100%; padding: 11px 54px 11px 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; }
+        .search-box input { width: 100%; padding: 11px 50px 11px 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; }
+        .search-box.has-query input { padding-right: 76px; }
         .search-box input::placeholder { color: var(--muted); }
         .search-box input:focus { border-color: var(--primary); }
-        .search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-        .global-chip { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+        .search-box .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+        .search-clear-btn { position: absolute; right: 44px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; display: none; align-items: center; justify-content: center; cursor: pointer; }
+        .search-box.has-query .search-clear-btn { display: inline-flex; }
+        .search-clear-btn:active { background: var(--border); color: var(--text); }
+        .global-chip { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s; }
         .global-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
         [data-theme="dark"] .global-chip.active { color: #0b1120; }
+
+        .search-hl { background: var(--warn-soft); color: var(--text); border-radius: 3px; padding: 0 1px; font-weight: 700; }
+        [data-theme="dark"] .search-hl { background: rgba(251, 191, 36, 0.28); color: #fde68a; }
 
         .sort-btn { height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
         .sort-btn:active { background: var(--surface-2); }
@@ -413,9 +420,10 @@
 
         <div class="controls-wrap">
             <div class="search-row">
-                <div class="search-box">
+                <div class="search-box" id="searchBoxWrap">
                     <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     <input type="text" id="searchInput" placeholder="Search in this folder..." oninput="onSearchInput()">
+                    <button type="button" class="search-clear-btn" id="btnClearSearch" onclick="clearSearchInput()" title="Clear search">✕</button>
                     <button type="button" class="global-chip" id="btnGlobalSearch" onclick="toggleGlobalSearch()" title="Search across all folders">All</button>
                 </div>
                 <div class="size-ctrl" id="gridSizeCtrl" title="Resize Thumbnails">
@@ -773,6 +781,8 @@
         let inStarred = false;
         let isGlobalSearch = false;
         let activeTypeFilter = "all";
+        let activeSearchQuery = "";
+        let activeSearchTokens = [];
         let searchDebounceTimer = null;
         let shareTargetItem = null;
         let shareExpiryHours = 24;
@@ -1291,6 +1301,8 @@
                 inTrash = false;
                 document.getElementById("btnTrash").classList.remove("trash-active");
                 document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
                 const saved = scrollPositions[currentPath];
                 const savedCount = (typeof saved === "object" && saved !== null) ? (saved.count || 0) : 0;
                 renderFiles({ minCount: savedCount });
@@ -1301,6 +1313,8 @@
                 inStarred = false;
                 document.getElementById("btnStarred").classList.remove("star-active");
                 document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
                 const saved = scrollPositions[currentPath];
                 const savedCount = (typeof saved === "object" && saved !== null) ? (saved.count || 0) : 0;
                 renderFiles({ minCount: savedCount });
@@ -1312,6 +1326,8 @@
                 parts.pop();
                 currentPath = parts.length ? "/" + parts.join("/") + "/" : "/";
                 document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
                 const saved = scrollPositions[currentPath];
                 const savedCount = (typeof saved === "object" && saved !== null) ? (saved.count || 0) : 0;
                 renderFiles({ minCount: savedCount });
@@ -1790,7 +1806,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.7 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.7.1 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -1982,12 +1998,38 @@
             return list;
         }
 
-        // --- Search (200ms Debounce), Global Search Toggle, Type Filters & Starred ---
+        // --- Dynamic Priority Search (v10.7.1), Global Toggle, Per-Folder Filters & Starred ---
+        function isActiveGlobalSearch(query = activeSearchQuery) {
+            return isGlobalSearch && !inTrash && !inStarred && Boolean(query);
+        }
+
+        function updateSearchClearUI() {
+            const wrap = document.getElementById("searchBoxWrap");
+            const inp = document.getElementById("searchInput");
+            if (wrap && inp) {
+                wrap.classList.toggle("has-query", inp.value.length > 0);
+            }
+        }
+
         function onSearchInput() {
+            updateSearchClearUI();
             clearTimeout(searchDebounceTimer);
+            const val = document.getElementById("searchInput").value.trim();
+            if (!val) {
+                renderFiles();
+                return;
+            }
             searchDebounceTimer = setTimeout(() => {
                 renderFiles();
             }, 200);
+        }
+
+        function clearSearchInput() {
+            clearTimeout(searchDebounceTimer);
+            const inp = document.getElementById("searchInput");
+            if (inp) inp.value = "";
+            updateSearchClearUI();
+            renderFiles();
         }
 
         function updateGlobalSearchUI() {
@@ -2000,16 +2042,35 @@
         function toggleGlobalSearch() {
             isGlobalSearch = !isGlobalSearch;
             updateGlobalSearchUI();
-            if (isGlobalSearch && inTrash) {
-                inTrash = false;
-                document.getElementById("btnTrash").classList.remove("trash-active");
+            const inp = document.getElementById("searchInput");
+            const hasQuery = Boolean(inp && inp.value.trim());
+
+            if (isGlobalSearch) {
+                if (inTrash) {
+                    inTrash = false;
+                    document.getElementById("btnTrash").classList.remove("trash-active");
+                }
+                if (inStarred) {
+                    inStarred = false;
+                    document.getElementById("btnStarred").classList.remove("star-active");
+                }
+                if (hasQuery) {
+                    renderFiles();
+                } else if (inp) {
+                    inp.focus();
+                }
+                showStatus("Global search ON — type to search all folders.");
+            } else {
+                renderFiles();
+                showStatus("Searching in current folder.");
             }
-            if (isGlobalSearch && inStarred) {
-                inStarred = false;
-                document.getElementById("btnStarred").classList.remove("star-active");
-            }
-            renderFiles();
-            showStatus(isGlobalSearch ? "Global search enabled (all folders)." : "Searching in current folder.");
+        }
+
+        function resetTypeFilterSilent() {
+            activeTypeFilter = "all";
+            document.querySelectorAll("#filterRow .filter-chip").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.filter === "all");
+            });
         }
 
         function setTypeFilter(type) {
@@ -2031,6 +2092,114 @@
             return true;
         }
 
+        function getSearchMatchScore(name, query, tokens) {
+            if (!query || !tokens.length) return 1;
+            const lower = (name || "").toLowerCase();
+            for (let i = 0; i < tokens.length; i++) {
+                if (!lower.includes(tokens[i])) return 0;
+            }
+            const dotIdx = lower.lastIndexOf(".");
+            const baseName = dotIdx > 0 ? lower.slice(0, dotIdx) : lower;
+            const words = lower.split(/[\s_\-.\(\)\[\]]+/).filter(Boolean);
+
+            if (lower === query || baseName === query) return 1000;
+            if (lower.startsWith(query)) return 800;
+
+            const allStartWord = tokens.every(tok => words.some(w => w.startsWith(tok)));
+            if (allStartWord) {
+                return (words[0] && words[0].startsWith(tokens[0])) ? 700 : 650;
+            }
+            if (words.some(w => w.startsWith(query))) return 550;
+            if (lower.includes(query)) return 350;
+            return 200;
+        }
+
+        function rankSearchItems(arr, query, tokens) {
+            const scored = [];
+            for (let i = 0; i < arr.length; i++) {
+                const item = arr[i];
+                const score = getSearchMatchScore(item.name || "", query, tokens);
+                if (score > 0) {
+                    const lower = (item.name || "").toLowerCase();
+                    const firstPos = lower.indexOf(tokens[0]);
+                    scored.push({
+                        item,
+                        score,
+                        firstPos: firstPos === -1 ? 9999 : firstPos,
+                        len: lower.length
+                    });
+                }
+            }
+            scored.sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                if (a.firstPos !== b.firstPos) return a.firstPos - b.firstPos;
+                if (a.len !== b.len) return a.len - b.len;
+                return (a.item.name || "").localeCompare(b.item.name || "", undefined, { numeric: true, sensitivity: "base" });
+            });
+            return scored.map(s => s.item);
+        }
+
+        function setHighlightedName(el, text, tokens) {
+            const str = text || "Untitled";
+            if (!tokens || tokens.length === 0) {
+                el.innerText = str;
+                return;
+            }
+            const lower = str.toLowerCase();
+            const ranges = [];
+            for (let i = 0; i < tokens.length; i++) {
+                const tok = tokens[i];
+                if (!tok) continue;
+                let pos = lower.indexOf(tok);
+                while (pos !== -1) {
+                    ranges.push([pos, pos + tok.length]);
+                    pos = lower.indexOf(tok, pos + tok.length);
+                }
+            }
+            if (ranges.length === 0) {
+                el.innerText = str;
+                return;
+            }
+            ranges.sort((a, b) => a[0] - b[0]);
+            const merged = [ranges[0]];
+            for (let i = 1; i < ranges.length; i++) {
+                const prev = merged[merged.length - 1];
+                if (ranges[i][0] <= prev[1]) {
+                    prev[1] = Math.max(prev[1], ranges[i][1]);
+                } else {
+                    merged.push(ranges[i]);
+                }
+            }
+
+            el.textContent = "";
+            let cursor = 0;
+            for (let i = 0; i < merged.length; i++) {
+                const [start, end] = merged[i];
+                if (start > cursor) {
+                    el.appendChild(document.createTextNode(str.slice(cursor, start)));
+                }
+                const mark = document.createElement("span");
+                mark.className = "search-hl";
+                mark.textContent = str.slice(start, end);
+                el.appendChild(mark);
+                cursor = end;
+            }
+            if (cursor < str.length) {
+                el.appendChild(document.createTextNode(str.slice(cursor)));
+            }
+        }
+
+        function getEmptyFilterMessage(scopeLabel) {
+            const labels = {
+                photos: "photos",
+                videos: "videos",
+                pdfs: "PDFs",
+                audio: "audio files"
+            };
+            const typeText = labels[activeTypeFilter] || "files";
+            return `No ${typeText} in ${scopeLabel}`;
+        }
+
         function toggleStarred() {
             if (isMultiSelect) exitMultiSelect();
             if (!inStarred) {
@@ -2050,6 +2219,8 @@
                 else history.pushState({ view: "starred" }, "");
                 document.getElementById("btnStarred").classList.add("star-active");
                 document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
                 renderFiles();
                 requestAnimationFrame(() => window.scrollTo(0, 0));
             } else {
@@ -2258,6 +2429,8 @@
                 else history.pushState({ view: "trash" }, "");
                 document.getElementById("btnTrash").classList.add("trash-active");
                 document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
                 renderFiles();
                 requestAnimationFrame(() => window.scrollTo(0, 0));
             } else {
@@ -2524,12 +2697,13 @@
                 return;
             }
 
+            const activeGlobal = isActiveGlobalSearch();
             filtered.forEach(fp => {
                 const isRoot = fp === "/";
                 const parts = fp.split("/").filter(Boolean);
                 const depth = parts.length;
                 const displayName = isRoot ? "Home" : parts[parts.length - 1];
-                const isCurrent = !isGlobalSearch && !inStarred && fp === currentPath;
+                const isCurrent = !activeGlobal && !inStarred && fp === currentPath;
 
                 const isInvalidSelf = [...selectedItems].some(
                     item => item.type === "folder" && fp.startsWith((item.path || "/") + item.name + "/")
@@ -2787,7 +2961,7 @@
             };
         }
 
-        // --- Incremental Infinite Scroll Renderer (v10.7 Video Badge + Star Badge + Global Path) ---
+        // --- Incremental Infinite Scroll Renderer (v10.7.1 Dynamic Highlight + Video/Star Badges) ---
         let activeRenderList = [];
         let activeRenderIsTrash = false;
         let renderedCount = 0;
@@ -2823,7 +2997,7 @@
             const info = document.createElement("div");
             info.className = "item-info";
             info.innerHTML = `<div class="item-name"></div><div class="item-sub">In Recycle Bin</div>`;
-            info.querySelector(".item-name").innerText = item.name || "Untitled";
+            setHighlightedName(info.querySelector(".item-name"), item.name || "Untitled", activeSearchTokens);
 
             left.append(thumb, info);
 
@@ -2919,9 +3093,9 @@
             info.className = "item-info";
             const ext = (!isFolder && item.name && item.name.includes(".")) ? item.name.split(".").pop().toUpperCase() : (isFolder ? "Folder" : "File");
             const sizeLabel = item.size ? ` • ${formatBytes(item.size)}` : "";
-            const locHint = (isGlobalSearch || inStarred) ? ` • ${(item.path || "/") === "/" ? "Home" : item.path}` : "";
+            const locHint = (isActiveGlobalSearch() || inStarred) ? ` • ${(item.path || "/") === "/" ? "Home" : item.path}` : "";
             info.innerHTML = `<div class="item-name"></div><div class="item-sub"></div>`;
-            info.querySelector(".item-name").innerText = item.name || "Untitled";
+            setHighlightedName(info.querySelector(".item-name"), item.name || "Untitled", activeSearchTokens);
             info.querySelector(".item-sub").innerText = ext + sizeLabel + locHint;
 
             left.append(thumb, info);
@@ -2983,10 +3157,16 @@
             const targetCount = Math.max(RENDER_BATCH_SIZE, keepScroll ? renderedCount : (opts.minCount || 0));
 
             updateStorageBadge();
+            updateSearchClearUI();
             const container = document.getElementById("fileContainer");
             const pathDisplay = document.getElementById("pathDisplay");
             const btnBack = document.getElementById("btnBack");
-            const query = document.getElementById("searchInput").value.trim().toLowerCase();
+            const rawQuery = document.getElementById("searchInput").value.trim();
+            const query = rawQuery.toLowerCase();
+            const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+            activeSearchQuery = query;
+            activeSearchTokens = tokens;
+
             const filterTag = activeTypeFilter !== "all" ? ` • ${activeTypeFilter.toUpperCase()}` : "";
 
             thumbLoadQueue.length = 0;
@@ -2996,18 +3176,25 @@
             container.innerHTML = "";
 
             if (inTrash) {
-                pathDisplay.innerText = `Recycle Bin${filterTag}`;
                 btnBack.style.display = "inline-block";
-                const rawList = trashHistory
-                    .filter(i => !query || (i.name || "").toLowerCase().includes(query))
-                    .filter(i => matchesTypeFilter(i));
-                const list = applySortToList(rawList, trashHistory, fileSortMode);
+                const filteredTrash = trashHistory.filter(i => matchesTypeFilter(i));
+                const list = query
+                    ? rankSearchItems(filteredTrash, query, tokens)
+                    : applySortToList(filteredTrash, trashHistory, fileSortMode);
+
+                pathDisplay.innerText = query
+                    ? `Recycle Bin: "${rawQuery}" (${list.length} result${list.length === 1 ? "" : "s"})${filterTag}`
+                    : `Recycle Bin${filterTag}`;
+
                 currentVisibleItems = list;
                 activeRenderList = list;
                 activeRenderIsTrash = true;
 
                 if (list.length === 0) {
-                    container.innerHTML = `<div class="empty-msg">${query || activeTypeFilter !== "all" ? "No matching items in Recycle Bin" : "Recycle Bin is empty"}</div>`;
+                    let emptyTrashMsg = "Recycle Bin is empty";
+                    if (query) emptyTrashMsg = "No matching items in Recycle Bin";
+                    else if (activeTypeFilter !== "all") emptyTrashMsg = getEmptyFilterMessage("Recycle Bin");
+                    container.innerHTML = `<div class="empty-msg">${emptyTrashMsg}</div>`;
                     return;
                 }
                 appendNextRenderBatch(targetCount);
@@ -3018,34 +3205,34 @@
                 return;
             }
 
+            const activeGlobal = isActiveGlobalSearch(query);
             let sourcePool;
             if (inStarred) {
-                pathDisplay.innerText = `★ Starred${filterTag}`;
                 btnBack.style.display = "inline-block";
                 sourcePool = fileHistory.filter(i => Boolean(i.isStarred));
-            } else if (isGlobalSearch) {
-                pathDisplay.innerText = `All Folders (Global)${filterTag}`;
+            } else if (activeGlobal) {
                 btnBack.style.display = "none";
                 sourcePool = fileHistory;
             } else {
-                pathDisplay.innerText = (currentPath === "/" ? "Home /" : "Home" + currentPath) + filterTag;
                 btnBack.style.display = currentPath === "/" ? "none" : "inline-block";
                 sourcePool = fileHistory.filter(i => (i.path || "/") === currentPath);
             }
 
             const rawFolders = activeTypeFilter === "all"
-                ? sourcePool
-                    .filter(i => i.type === "folder")
-                    .filter(i => !query || (i.name || "").toLowerCase().includes(query))
+                ? sourcePool.filter(i => i.type === "folder")
                 : [];
 
             const rawFiles = sourcePool
                 .filter(i => i.type !== "folder")
-                .filter(i => matchesTypeFilter(i))
-                .filter(i => !query || (i.name || "").toLowerCase().includes(query));
+                .filter(i => matchesTypeFilter(i));
 
-            const folders = applySortToList(rawFolders, fileHistory, folderSortMode);
-            const files = applySortToList(rawFiles, fileHistory, fileSortMode);
+            const folders = query
+                ? rankSearchItems(rawFolders, query, tokens)
+                : applySortToList(rawFolders, fileHistory, folderSortMode);
+
+            const files = query
+                ? rankSearchItems(rawFiles, query, tokens)
+                : applySortToList(rawFiles, fileHistory, fileSortMode);
 
             currentMediaList = files.filter(f => !f.isChunked && (isImageFile(f.name) || isVideoFile(f.name)));
             const items = [...folders, ...files];
@@ -3053,10 +3240,29 @@
             activeRenderList = items;
             activeRenderIsTrash = false;
 
+            const resultCountLabel = `${items.length} result${items.length === 1 ? "" : "s"}`;
+            if (inStarred) {
+                pathDisplay.innerText = query
+                    ? `★ Starred: "${rawQuery}" (${resultCountLabel})${filterTag}`
+                    : `★ Starred${filterTag}`;
+            } else if (activeGlobal) {
+                pathDisplay.innerText = `Global Search: "${rawQuery}" (${resultCountLabel})${filterTag}`;
+            } else {
+                const folderTitle = currentPath === "/" ? "Home /" : "Home" + currentPath;
+                pathDisplay.innerText = query
+                    ? `Search in ${folderTitle}: "${rawQuery}" (${resultCountLabel})${filterTag}`
+                    : `${folderTitle}${filterTag}`;
+            }
+
             if (items.length === 0) {
                 let emptyText = "This folder is empty";
-                if (inStarred && !query && activeTypeFilter === "all") emptyText = "No starred items yet. Select any item to star it.";
-                else if (query || activeTypeFilter !== "all") emptyText = "No matching files found";
+                if (query) {
+                    emptyText = `No results for "${rawQuery}"`;
+                } else if (activeTypeFilter !== "all") {
+                    emptyText = getEmptyFilterMessage(inStarred ? "Starred" : "this folder");
+                } else if (inStarred) {
+                    emptyText = "No starred items yet. Select any item to star it.";
+                }
                 container.innerHTML = `<div class="empty-msg">${emptyText}</div>`;
                 return;
             }
@@ -3071,7 +3277,7 @@
         function openFolderItem(item) {
             if (!item || !item.name) return;
             const targetPath = (item.path || "/") + item.name + "/";
-            if (!inStarred && !isGlobalSearch) {
+            if (!inStarred && !isActiveGlobalSearch()) {
                 scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
             }
             if (inStarred) {
@@ -3085,6 +3291,8 @@
             currentPath = targetPath;
             history.pushState({ view: "folder", path: currentPath }, "");
             document.getElementById("searchInput").value = "";
+            updateSearchClearUI();
+            resetTypeFilterSilent();
             renderFiles();
             requestAnimationFrame(() => window.scrollTo(0, 0));
         }
