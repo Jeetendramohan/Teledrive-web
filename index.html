@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.6</title>
+    <title>TeleCloud Drive v10.7</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -119,13 +119,15 @@
         #bottomActionBar { position: fixed; bottom: 14px; left: 12px; right: 12px; z-index: 60; display: none; justify-content: center; pointer-events: none; }
         #bottomActionBar.active { display: flex; animation: slideUpBar 0.18s ease-out; }
         @keyframes slideUpBar { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-        .bottom-bar-inner { pointer-events: auto; width: 100%; max-width: 520px; background: var(--topbar-bg); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 18px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-around; gap: 4px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); }
+        .bottom-bar-inner { pointer-events: auto; width: 100%; max-width: 560px; background: var(--topbar-bg); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 18px; padding: 8px 8px; display: flex; align-items: center; justify-content: space-around; gap: 2px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); overflow-x: auto; scrollbar-width: none; }
+        .bottom-bar-inner::-webkit-scrollbar { display: none; }
         [data-theme="dark"] .bottom-bar-inner { box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); }
-        .b-action-btn { flex: 1; min-width: 54px; background: transparent; border: none; border-radius: 12px; padding: 8px 4px; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+        .b-action-btn { flex: 1; min-width: 50px; background: transparent; border: none; border-radius: 12px; padding: 8px 4px; color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap; }
         .b-action-btn:hover { background: var(--surface-2); }
         .b-action-btn:active { transform: scale(0.94); background: var(--primary-soft); }
         .b-action-btn.primary { color: var(--primary); }
         .b-action-btn.success { color: var(--success); }
+        .b-action-btn.warn { color: var(--warn); }
         .b-action-btn.danger { color: var(--danger); }
         .b-action-btn.danger:hover { background: var(--danger-soft); }
         .b-action-div { width: 1px; height: 28px; background: var(--border); flex-shrink: 0; }
@@ -133,10 +135,13 @@
         .controls-wrap { padding: 12px 16px 6px; display: flex; flex-direction: column; gap: 10px; }
         .search-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
         .search-box { position: relative; flex: 1; min-width: 0; }
-        .search-box input { width: 100%; padding: 11px 14px 11px 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; }
+        .search-box input { width: 100%; padding: 11px 54px 11px 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; }
         .search-box input::placeholder { color: var(--muted); }
         .search-box input:focus { border-color: var(--primary); }
-        .search-box svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        .search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+        .global-chip { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+        .global-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        [data-theme="dark"] .global-chip.active { color: #0b1120; }
 
         .sort-btn { height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
         .sort-btn:active { background: var(--surface-2); }
@@ -148,14 +153,20 @@
         .size-btn:active { background: var(--primary-soft); color: var(--primary); }
         .size-div { width: 1px; height: 20px; background: var(--border); }
 
-        .action-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+        .action-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
         .action-pills::-webkit-scrollbar { display: none; }
         .pill-btn { flex: 1; white-space: nowrap; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
         .pill-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
         [data-theme="dark"] .pill-btn.primary { color: #0b1120; }
+        .pill-btn.star-active { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
         .pill-btn.trash-active { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
 
-        .path-bar { margin: 6px 16px 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .filter-row { padding: 2px 16px 6px; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+        .filter-row::-webkit-scrollbar { display: none; }
+        .filter-chip { white-space: nowrap; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
+        .filter-chip.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+
+        .path-bar { margin: 4px 16px 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
         .path-text { font-size: 13px; font-weight: 600; color: var(--primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .back-btn { background: var(--primary-soft); color: var(--primary); border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
 
@@ -182,9 +193,16 @@
         .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
         .thumb-box.folder-bg { background: var(--folder-bg); color: var(--folder-color); }
 
+        .video-play-badge { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: rgba(15, 23, 42, 0.72); color: #ffffff; align-items: center; justify-content: center; pointer-events: none; z-index: 2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); backdrop-filter: blur(2px); }
+        .thumb-box.is-video.has-thumb .video-play-badge { display: flex; }
+        .grid-view .video-play-badge { width: 34px; height: 34px; }
+
+        .star-badge { position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%; background: rgba(15, 23, 42, 0.72); color: #fbbf24; display: flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; pointer-events: none; z-index: 2; }
+        .grid-view .star-badge { top: 6px; left: 6px; width: 22px; height: 22px; font-size: 13px; }
+
         .item-info { overflow: hidden; flex: 1; }
         .item-name { font-size: 14px; font-weight: 500; color: var(--text); word-break: break-word; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
-        .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+        .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
         .multi-mode .item-actions { visibility: hidden; pointer-events: none; }
@@ -205,7 +223,7 @@
             .controls-wrap { flex-direction: row; align-items: center; }
             .search-row { flex: 1; }
             .action-pills { flex-shrink: 0; padding-bottom: 0; }
-            .pill-btn { flex: 0 0 auto; padding: 10px 16px; }
+            .pill-btn { flex: 0 0 auto; padding: 10px 14px; }
             .grid-view { gap: 12px; }
         }
 
@@ -248,6 +266,13 @@
         .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
         .modal-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; flex: 1; }
 
+        .share-exp-row { display: flex; gap: 8px; margin-bottom: 12px; }
+        .share-exp-btn { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+        .share-exp-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+        .share-link-row { display: flex; gap: 6px; margin-top: 10px; }
+        .share-link-row input { flex: 1; margin-bottom: 0; font-size: 12.5px; }
+        .share-notice { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; margin-top: 10px; display: none; }
+
         .dup-check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 4px 0 12px; cursor: pointer; user-select: none; }
         .dup-check-row input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
 
@@ -282,7 +307,7 @@
         .viewer-title-wrap { flex: 1; overflow: hidden; }
         .viewer-title { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .viewer-counter { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-        .viewer-top-btns { display: flex; gap: 8px; flex-shrink: 0; }
+        .viewer-top-btns { display: flex; gap: 6px; flex-shrink: 0; }
 
         .viewer-body { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; touch-action: none; }
         .viewer-body img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center center; will-change: transform; transition: filter 0.18s ease; }
@@ -389,8 +414,9 @@
         <div class="controls-wrap">
             <div class="search-row">
                 <div class="search-box">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" id="searchInput" placeholder="Search in this folder..." oninput="renderFiles()">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="searchInput" placeholder="Search in this folder..." oninput="onSearchInput()">
+                    <button type="button" class="global-chip" id="btnGlobalSearch" onclick="toggleGlobalSearch()" title="Search across all folders">All</button>
                 </div>
                 <div class="size-ctrl" id="gridSizeCtrl" title="Resize Thumbnails">
                     <button class="size-btn" onclick="changeGridCols(1)" title="Smaller Thumbnails">−</button>
@@ -411,11 +437,23 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><line x1="12" y1="10" x2="12" y2="16"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
                     New Folder
                 </button>
+                <button class="pill-btn" id="btnStarred" onclick="toggleStarred()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    Starred
+                </button>
                 <button class="pill-btn" id="btnTrash" onclick="toggleTrash()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                     Recycle Bin
                 </button>
             </div>
+        </div>
+
+        <div class="filter-row" id="filterRow">
+            <button type="button" class="filter-chip active" data-filter="all" onclick="setTypeFilter('all')">All</button>
+            <button type="button" class="filter-chip" data-filter="photos" onclick="setTypeFilter('photos')">Photos</button>
+            <button type="button" class="filter-chip" data-filter="videos" onclick="setTypeFilter('videos')">Videos</button>
+            <button type="button" class="filter-chip" data-filter="pdfs" onclick="setTypeFilter('pdfs')">PDFs</button>
+            <button type="button" class="filter-chip" data-filter="audio" onclick="setTypeFilter('audio')">Audio</button>
         </div>
 
         <input type="file" id="fileInput" multiple style="display:none" onchange="handleUploadSelection(this.files)">
@@ -464,6 +502,33 @@
             <div class="modal-actions">
                 <button class="btn btn-danger" onclick="clearThumbCache()">Clear Thumbnail Cache</button>
                 <button class="btn btn-soft" onclick="closeModal('storageModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="shareModal">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>Share File Link</span>
+                <button class="mini-btn" onclick="closeModal('shareModal')">✕</button>
+            </div>
+            <div class="modal-desc" id="shareFileLabel">Generate a temporary file-locked link without exposing your password or bot token.</div>
+            <div class="sort-section-label">Link Expiry</div>
+            <div class="share-exp-row">
+                <button type="button" class="share-exp-btn active" id="shareExp24" onclick="selectShareExpiry(24)">24 Hours</button>
+                <button type="button" class="share-exp-btn" id="shareExp168" onclick="selectShareExpiry(168)">7 Days</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" id="btnGenShare" onclick="generateShareLink()">Generate Share Link</button>
+            <div id="shareResultBox" style="display:none;">
+                <div class="share-link-row">
+                    <input type="text" id="shareUrlInput" class="modal-input" readonly>
+                    <button type="button" class="btn btn-primary" onclick="copyShareUrl()">Copy</button>
+                </div>
+                <div class="modal-desc" id="shareExpNote" style="margin:6px 0 0;font-size:12px;"></div>
+            </div>
+            <div class="share-notice" id="shareNoticeBox"></div>
+            <div class="modal-actions">
+                <button class="btn btn-soft" onclick="closeModal('shareModal')">Close</button>
             </div>
         </div>
     </div>
@@ -583,6 +648,8 @@
                 <div class="viewer-counter" id="viewerCounter"></div>
             </div>
             <div class="viewer-top-btns">
+                <button class="icon-btn" id="viewerStarBtn" style="background:rgba(255,255,255,0.15);color:#fff" title="Star / Unstar"></button>
+                <button class="icon-btn" id="viewerShareBtn" style="background:rgba(255,255,255,0.15);color:#fff;display:none;" title="Share Link"></button>
                 <button class="icon-btn" id="viewerInfoBtn" style="background:rgba(255,255,255,0.15);color:#fff" title="Properties">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 </button>
@@ -703,6 +770,12 @@
         let trashHistory = [];
         let currentPath = "/";
         let inTrash = false;
+        let inStarred = false;
+        let isGlobalSearch = false;
+        let activeTypeFilter = "all";
+        let searchDebounceTimer = null;
+        let shareTargetItem = null;
+        let shareExpiryHours = 24;
         let isGrid = localStorage.getItem("td_grid") === "true";
         let isSyncing = false;
 
@@ -850,12 +923,17 @@
             video: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="var(--primary)"/></svg>`,
             image: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
             pdf: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+            audio: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
             download: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
             info: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
             trash: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
             rename: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>`,
             scissors: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`,
             restore: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>`,
+            star: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+            starFilled: `<svg width="18" height="18" viewBox="0 0 24 24" fill="#fbbf24" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+            share: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+            playOverlay: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
             play: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
             pause: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
             close: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
@@ -1046,7 +1124,7 @@
             } catch (e) {}
         }
 
-        // --- IndexedDB 3: Instant Local File-List Cache (v10.6) ---
+        // --- IndexedDB 3: Instant Local File-List Cache ---
         const DATA_CACHE_DB = "TeleCloudDataCacheDB";
         const DATA_CACHE_STORE = "snapshots";
         let dataCacheDbPromise = null;
@@ -1219,6 +1297,16 @@
                 restoreScrollForPath(currentPath);
                 return;
             }
+            if (inStarred) {
+                inStarred = false;
+                document.getElementById("btnStarred").classList.remove("star-active");
+                document.getElementById("searchInput").value = "";
+                const saved = scrollPositions[currentPath];
+                const savedCount = (typeof saved === "object" && saved !== null) ? (saved.count || 0) : 0;
+                renderFiles({ minCount: savedCount });
+                restoreScrollForPath(currentPath);
+                return;
+            }
             if (currentPath !== "/") {
                 const parts = currentPath.split("/").filter(Boolean);
                 parts.pop();
@@ -1252,6 +1340,7 @@
         function isImageFile(name = "") { return /\.(jpg|jpeg|png|webp|gif)$/i.test(name); }
         function isVideoFile(name = "") { return /\.(mp4|mkv|avi|mov|webm)$/i.test(name); }
         function isPdfFile(name = "") { return /\.pdf$/i.test(name); }
+        function isAudioFile(name = "") { return /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(name); }
 
         function snapshotState() {
             return {
@@ -1289,6 +1378,7 @@
                 if (isImageFile(item.name)) typeLabel = ext + " Image";
                 else if (isVideoFile(item.name)) typeLabel = ext + " Video";
                 else if (isPdfFile(item.name)) typeLabel = "PDF Document";
+                else if (isAudioFile(item.name)) typeLabel = ext + " Audio";
 
                 rows.push({ label: "Type", value: typeLabel });
                 rows.push({ label: "Size", value: item.size ? formatBytes(item.size) : "Unknown" });
@@ -1297,6 +1387,10 @@
                     label: "Storage Format",
                     value: (item.isChunked && Array.isArray(item.chunks)) ? `Chunked (${item.chunks.length} parts)` : "Single File"
                 });
+            }
+
+            if (item.isStarred) {
+                rows.push({ label: "Favorite", value: "★ Starred" });
             }
 
             if (item.uploadedAt) {
@@ -1460,6 +1554,18 @@
             }
         }
 
+        function attachThumbImage(el, img) {
+            if (!el || !el.isConnected) return;
+            Array.from(el.childNodes).forEach(node => {
+                if (node.nodeType === 1 && (node.classList.contains("video-play-badge") || node.classList.contains("star-badge"))) {
+                    return;
+                }
+                node.remove();
+            });
+            el.prepend(img);
+            el.classList.add("has-thumb");
+        }
+
         const thumbLoadQueue = [];
         let activeThumbLoads = 0;
 
@@ -1502,8 +1608,7 @@
                 img.decoding = "async";
                 img.src = cachedUrl;
                 img.alt = "";
-                el.innerHTML = "";
-                el.appendChild(img);
+                attachThumbImage(el, img);
                 return;
             }
             enqueueThumbLoad(el, fid, isDedicatedThumb);
@@ -1525,8 +1630,7 @@
                             img.decoding = "async";
                             img.src = objUrl;
                             img.alt = "";
-                            el.innerHTML = "";
-                            el.appendChild(img);
+                            attachThumbImage(el, img);
                             return;
                         }
                     } catch (e) {}
@@ -1538,7 +1642,7 @@
                     img.decoding = "async";
                     img.alt = "";
                     img.onload = () => {
-                        if (el.isConnected) { el.innerHTML = ""; el.appendChild(img); }
+                        attachThumbImage(el, img);
                         resolve();
                     };
                     img.onerror = () => resolve();
@@ -1561,8 +1665,7 @@
                         img.decoding = "async";
                         img.src = objUrl;
                         img.alt = "";
-                        el.innerHTML = "";
-                        el.appendChild(img);
+                        attachThumbImage(el, img);
                         return;
                     }
                 } catch (e) {}
@@ -1572,7 +1675,7 @@
                 img.decoding = "async";
                 img.alt = "";
                 img.onload = () => {
-                    if (el.isConnected) { el.innerHTML = ""; el.appendChild(img); }
+                    attachThumbImage(el, img);
                     resolve();
                 };
                 img.onerror = () => resolve();
@@ -1687,7 +1790,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.6 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.7 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -1879,6 +1982,205 @@
             return list;
         }
 
+        // --- Search (200ms Debounce), Global Search Toggle, Type Filters & Starred ---
+        function onSearchInput() {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                renderFiles();
+            }, 200);
+        }
+
+        function updateGlobalSearchUI() {
+            const btn = document.getElementById("btnGlobalSearch");
+            const inp = document.getElementById("searchInput");
+            if (btn) btn.classList.toggle("active", isGlobalSearch);
+            if (inp) inp.placeholder = isGlobalSearch ? "Search across all folders..." : "Search in this folder...";
+        }
+
+        function toggleGlobalSearch() {
+            isGlobalSearch = !isGlobalSearch;
+            updateGlobalSearchUI();
+            if (isGlobalSearch && inTrash) {
+                inTrash = false;
+                document.getElementById("btnTrash").classList.remove("trash-active");
+            }
+            if (isGlobalSearch && inStarred) {
+                inStarred = false;
+                document.getElementById("btnStarred").classList.remove("star-active");
+            }
+            renderFiles();
+            showStatus(isGlobalSearch ? "Global search enabled (all folders)." : "Searching in current folder.");
+        }
+
+        function setTypeFilter(type) {
+            activeTypeFilter = type || "all";
+            document.querySelectorAll("#filterRow .filter-chip").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.filter === activeTypeFilter);
+            });
+            renderFiles();
+        }
+
+        function matchesTypeFilter(item) {
+            if (activeTypeFilter === "all") return true;
+            if (!item || item.type === "folder") return false;
+            const name = item.name || "";
+            if (activeTypeFilter === "photos") return isImageFile(name);
+            if (activeTypeFilter === "videos") return isVideoFile(name);
+            if (activeTypeFilter === "pdfs") return isPdfFile(name);
+            if (activeTypeFilter === "audio") return isAudioFile(name);
+            return true;
+        }
+
+        function toggleStarred() {
+            if (isMultiSelect) exitMultiSelect();
+            if (!inStarred) {
+                const wasInTrash = inTrash;
+                if (inTrash) {
+                    inTrash = false;
+                    document.getElementById("btnTrash").classList.remove("trash-active");
+                } else {
+                    scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
+                }
+                if (isGlobalSearch) {
+                    isGlobalSearch = false;
+                    updateGlobalSearchUI();
+                }
+                inStarred = true;
+                if (wasInTrash) history.replaceState({ view: "starred" }, "");
+                else history.pushState({ view: "starred" }, "");
+                document.getElementById("btnStarred").classList.add("star-active");
+                document.getElementById("searchInput").value = "";
+                renderFiles();
+                requestAnimationFrame(() => window.scrollTo(0, 0));
+            } else {
+                history.back();
+            }
+        }
+
+        async function toggleStarItems(items) {
+            if (!items || items.length === 0) return;
+            const snap = snapshotState();
+            const allStarred = items.every(it => Boolean(it.isStarred));
+            const nextState = !allStarred;
+            const updates = {};
+
+            items.forEach(it => {
+                const id = ensureItemId(it);
+                if (nextState) {
+                    it.isStarred = true;
+                    updates[`files/${id}/isStarred`] = true;
+                } else {
+                    delete it.isStarred;
+                    updates[`files/${id}/isStarred`] = null;
+                }
+            });
+
+            if (isMultiSelect) exitMultiSelect();
+            showStatus(nextState ? "Adding to Starred..." : "Removing from Starred...", false);
+            renderFiles({ keepScroll: true });
+            const ok = await fbPatchChannel(updates);
+            if (ok) {
+                showStatus(nextState ? `Starred ${items.length} item(s).` : `Unstarred ${items.length} item(s).`);
+            } else {
+                restoreSnapshot(snap);
+            }
+        }
+
+        // --- Safe Single-File Share Link (Website Ready for Worker v10.2) ---
+        function openShareModal(item) {
+            if (!item || item.type === "folder") return;
+            if (!isPrivateMode()) {
+                return showStatus("Share links are available in Private Login only.");
+            }
+            if (item.isChunked || !item.fileId) {
+                return showStatus("Share links are supported for single files under 20 MB only.");
+            }
+            shareTargetItem = item;
+            selectShareExpiry(24);
+            document.getElementById("shareFileLabel").innerText = `Create a temporary file-locked link for "${item.name}" without exposing your password or bot token.`;
+            document.getElementById("shareResultBox").style.display = "none";
+            document.getElementById("shareUrlInput").value = "";
+            document.getElementById("shareExpNote").innerText = "";
+            const notice = document.getElementById("shareNoticeBox");
+            notice.style.display = "none";
+            notice.innerText = "";
+            const btn = document.getElementById("btnGenShare");
+            btn.disabled = false;
+            btn.innerText = "Generate Share Link";
+            openModal("shareModal");
+        }
+
+        function selectShareExpiry(hours) {
+            shareExpiryHours = hours;
+            document.getElementById("shareExp24").classList.toggle("active", hours === 24);
+            document.getElementById("shareExp168").classList.toggle("active", hours === 168);
+        }
+
+        async function generateShareLink() {
+            if (!shareTargetItem || !shareTargetItem.fileId) return;
+            const btn = document.getElementById("btnGenShare");
+            const resBox = document.getElementById("shareResultBox");
+            const notice = document.getElementById("shareNoticeBox");
+            btn.disabled = true;
+            btn.innerText = "Generating...";
+            resBox.style.display = "none";
+            notice.style.display = "none";
+
+            try {
+                const res = await fetchWithTimeout(`${WORKER_BASE}/api/share`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-App-Password": appPassword
+                    },
+                    body: JSON.stringify({
+                        fileId: shareTargetItem.fileId,
+                        name: shareTargetItem.name || "file",
+                        expiresInHours: shareExpiryHours
+                    })
+                }, 15000);
+
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data && data.ok && data.url) {
+                    document.getElementById("shareUrlInput").value = data.url;
+                    document.getElementById("shareExpNote").innerText = data.expiresAt
+                        ? "Expires: " + new Date(data.expiresAt).toLocaleString()
+                        : (shareExpiryHours === 168 ? "Valid for 7 days." : "Valid for 24 hours.");
+                    resBox.style.display = "block";
+                    showStatus("Share link generated.");
+                } else if (res.status === 404 || res.status === 405 || res.status === 501) {
+                    notice.innerText = "Cloudflare Worker update required: Your website is ready for Share Links, but your Cloudflare Worker needs the v10.2 update before links can be generated.";
+                    notice.style.display = "block";
+                } else {
+                    notice.innerText = (data && data.error) ? data.error : "Could not generate share link. Please check your connection or Worker update.";
+                    notice.style.display = "block";
+                }
+            } catch (e) {
+                notice.innerText = "Network error while creating share link. Please try again.";
+                notice.style.display = "block";
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Generate Share Link";
+            }
+        }
+
+        async function copyShareUrl() {
+            const inp = document.getElementById("shareUrlInput");
+            if (!inp || !inp.value) return;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(inp.value);
+                } else {
+                    inp.select();
+                    document.execCommand("copy");
+                }
+                showStatus("Share link copied!");
+            } catch (e) {
+                inp.select();
+                showStatus("Select and copy the link.");
+            }
+        }
+
         function toggleView() {
             isGrid = !isGrid;
             localStorage.setItem("td_grid", isGrid);
@@ -1940,9 +2242,20 @@
         function toggleTrash() {
             if (isMultiSelect) exitMultiSelect();
             if (!inTrash) {
-                scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
+                const wasInStarred = inStarred;
+                if (inStarred) {
+                    inStarred = false;
+                    document.getElementById("btnStarred").classList.remove("star-active");
+                } else {
+                    scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
+                }
+                if (isGlobalSearch) {
+                    isGlobalSearch = false;
+                    updateGlobalSearchUI();
+                }
                 inTrash = true;
-                history.pushState({ view: "trash" }, "");
+                if (wasInStarred) history.replaceState({ view: "trash" }, "");
+                else history.pushState({ view: "trash" }, "");
                 document.getElementById("btnTrash").classList.add("trash-active");
                 document.getElementById("searchInput").value = "";
                 renderFiles();
@@ -1952,7 +2265,9 @@
             }
         }
 
-        function goBack() { if (currentPath !== "/") history.back(); }
+        function goBack() {
+            if (inTrash || inStarred || currentPath !== "/") history.back();
+        }
 
         function openRenameModal(item) {
             itemToRename = item;
@@ -2074,11 +2389,18 @@
                 wrap.appendChild(mkDiv());
                 wrap.appendChild(mkBtn(ICONS.trash, "Delete", "danger", confirmBatchPermanentDelete));
             } else {
+                const selArr = [...selectedItems];
+                const allStarred = selArr.length > 0 && selArr.every(it => Boolean(it.isStarred));
+
                 if (selectedItems.size === 1) {
-                    const onlyItem = [...selectedItems][0];
+                    const onlyItem = selArr[0];
                     wrap.appendChild(mkBtn(ICONS.info, "Info", "", () => openPropertiesModal(onlyItem)));
                     wrap.appendChild(mkBtn(ICONS.rename, "Rename", "", () => openRenameModal(onlyItem)));
+                    if (onlyItem.type !== "folder" && isPrivateMode()) {
+                        wrap.appendChild(mkBtn(ICONS.share, "Share", "", () => openShareModal(onlyItem)));
+                    }
                 }
+                wrap.appendChild(mkBtn(allStarred ? ICONS.starFilled : ICONS.star, allStarred ? "Unstar" : "Star", allStarred ? "warn" : "", () => toggleStarItems(selArr)));
                 wrap.appendChild(mkBtn(ICONS.download, "Download", "primary", openBatchDownloadModal));
                 wrap.appendChild(mkBtn(ICONS.scissors, "Move", "", openBatchMoveModal));
                 wrap.appendChild(mkDiv());
@@ -2207,7 +2529,7 @@
                 const parts = fp.split("/").filter(Boolean);
                 const depth = parts.length;
                 const displayName = isRoot ? "Home" : parts[parts.length - 1];
-                const isCurrent = fp === currentPath;
+                const isCurrent = !isGlobalSearch && !inStarred && fp === currentPath;
 
                 const isInvalidSelf = [...selectedItems].some(
                     item => item.type === "folder" && fp.startsWith((item.path || "/") + item.name + "/")
@@ -2418,6 +2740,7 @@
             if (isImageFile(name)) return ICONS.image;
             if (isVideoFile(name)) return ICONS.video;
             if (isPdfFile(name)) return ICONS.pdf;
+            if (isAudioFile(name)) return ICONS.audio;
             return ICONS.file;
         }
 
@@ -2464,7 +2787,7 @@
             };
         }
 
-        // --- Incremental Infinite Scroll Renderer (v10.6 Scroll-Safe + Size Guard) ---
+        // --- Incremental Infinite Scroll Renderer (v10.7 Video Badge + Star Badge + Global Path) ---
         let activeRenderList = [];
         let activeRenderIsTrash = false;
         let renderedCount = 0;
@@ -2530,6 +2853,7 @@
 
         function createNormalCard(item) {
             const isFolder = item.type === "folder";
+            const isVideo = !isFolder && isVideoFile(item.name);
             const isSelected = selectedItems.has(item);
             const card = document.createElement("div");
             card._item = item;
@@ -2540,7 +2864,7 @@
             check.innerText = isSelected ? "✓" : "";
 
             attachInteractions(card, check, item, () => {
-                isFolder ? openFolder(item.name) : handleFileClick(item);
+                isFolder ? openFolderItem(item) : handleFileClick(item);
             });
 
             if (!isFolder && !item.isChunked && isImageFile(item.name)) {
@@ -2553,7 +2877,7 @@
             left.className = "item-left";
 
             const thumb = document.createElement("div");
-            thumb.className = "thumb-box" + (isFolder ? " folder-bg" : "");
+            thumb.className = "thumb-box" + (isFolder ? " folder-bg" : "") + (isVideo ? " is-video" : "");
 
             if (!isFolder) {
                 const hasDedicatedThumb = Boolean(item.thumbFileId);
@@ -2565,6 +2889,7 @@
                     img.src = thumbObjectUrls.get(thumbId);
                     img.alt = "";
                     thumb.appendChild(img);
+                    thumb.classList.add("has-thumb");
                 } else {
                     thumb.innerHTML = getDefaultFileSvg(item.name);
                     if (thumbId) {
@@ -2573,17 +2898,31 @@
                         thumbObserver.observe(thumb);
                     }
                 }
+                if (isVideo) {
+                    const playBadge = document.createElement("div");
+                    playBadge.className = "video-play-badge";
+                    playBadge.innerHTML = ICONS.playOverlay;
+                    thumb.appendChild(playBadge);
+                }
             } else {
                 thumb.innerHTML = ICONS.folder;
+            }
+
+            if (item.isStarred) {
+                const starBadge = document.createElement("div");
+                starBadge.className = "star-badge";
+                starBadge.innerText = "★";
+                thumb.appendChild(starBadge);
             }
 
             const info = document.createElement("div");
             info.className = "item-info";
             const ext = (!isFolder && item.name && item.name.includes(".")) ? item.name.split(".").pop().toUpperCase() : (isFolder ? "Folder" : "File");
             const sizeLabel = item.size ? ` • ${formatBytes(item.size)}` : "";
+            const locHint = (isGlobalSearch || inStarred) ? ` • ${(item.path || "/") === "/" ? "Home" : item.path}` : "";
             info.innerHTML = `<div class="item-name"></div><div class="item-sub"></div>`;
             info.querySelector(".item-name").innerText = item.name || "Untitled";
-            info.querySelector(".item-sub").innerText = ext + sizeLabel;
+            info.querySelector(".item-sub").innerText = ext + sizeLabel + locHint;
 
             left.append(thumb, info);
             card.append(check, left);
@@ -2648,6 +2987,7 @@
             const pathDisplay = document.getElementById("pathDisplay");
             const btnBack = document.getElementById("btnBack");
             const query = document.getElementById("searchInput").value.trim().toLowerCase();
+            const filterTag = activeTypeFilter !== "all" ? ` • ${activeTypeFilter.toUpperCase()}` : "";
 
             thumbLoadQueue.length = 0;
             scrollSentinelObserver.disconnect();
@@ -2656,16 +2996,18 @@
             container.innerHTML = "";
 
             if (inTrash) {
-                pathDisplay.innerText = "Recycle Bin (Hover/Ctrl+Click or long-press to select)";
-                btnBack.style.display = "none";
-                const rawList = trashHistory.filter(i => !query || (i.name || "").toLowerCase().includes(query));
+                pathDisplay.innerText = `Recycle Bin${filterTag}`;
+                btnBack.style.display = "inline-block";
+                const rawList = trashHistory
+                    .filter(i => !query || (i.name || "").toLowerCase().includes(query))
+                    .filter(i => matchesTypeFilter(i));
                 const list = applySortToList(rawList, trashHistory, fileSortMode);
                 currentVisibleItems = list;
                 activeRenderList = list;
                 activeRenderIsTrash = true;
 
                 if (list.length === 0) {
-                    container.innerHTML = `<div class="empty-msg">Recycle Bin is empty</div>`;
+                    container.innerHTML = `<div class="empty-msg">${query || activeTypeFilter !== "all" ? "No matching items in Recycle Bin" : "Recycle Bin is empty"}</div>`;
                     return;
                 }
                 appendNextRenderBatch(targetCount);
@@ -2676,15 +3018,30 @@
                 return;
             }
 
-            pathDisplay.innerText = currentPath === "/" ? "Home /" : "Home" + currentPath;
-            btnBack.style.display = currentPath === "/" ? "none" : "inline-block";
+            let sourcePool;
+            if (inStarred) {
+                pathDisplay.innerText = `★ Starred${filterTag}`;
+                btnBack.style.display = "inline-block";
+                sourcePool = fileHistory.filter(i => Boolean(i.isStarred));
+            } else if (isGlobalSearch) {
+                pathDisplay.innerText = `All Folders (Global)${filterTag}`;
+                btnBack.style.display = "none";
+                sourcePool = fileHistory;
+            } else {
+                pathDisplay.innerText = (currentPath === "/" ? "Home /" : "Home" + currentPath) + filterTag;
+                btnBack.style.display = currentPath === "/" ? "none" : "inline-block";
+                sourcePool = fileHistory.filter(i => (i.path || "/") === currentPath);
+            }
 
-            const rawFolders = fileHistory
-                .filter(i => (i.path || "/") === currentPath && i.type === "folder")
-                .filter(i => !query || (i.name || "").toLowerCase().includes(query));
+            const rawFolders = activeTypeFilter === "all"
+                ? sourcePool
+                    .filter(i => i.type === "folder")
+                    .filter(i => !query || (i.name || "").toLowerCase().includes(query))
+                : [];
 
-            const rawFiles = fileHistory
-                .filter(i => (i.path || "/") === currentPath && i.type !== "folder")
+            const rawFiles = sourcePool
+                .filter(i => i.type !== "folder")
+                .filter(i => matchesTypeFilter(i))
                 .filter(i => !query || (i.name || "").toLowerCase().includes(query));
 
             const folders = applySortToList(rawFolders, fileHistory, folderSortMode);
@@ -2697,7 +3054,10 @@
             activeRenderIsTrash = false;
 
             if (items.length === 0) {
-                container.innerHTML = `<div class="empty-msg">${query ? "No matching files found" : "This folder is empty"}</div>`;
+                let emptyText = "This folder is empty";
+                if (inStarred && !query && activeTypeFilter === "all") emptyText = "No starred items yet. Select any item to star it.";
+                else if (query || activeTypeFilter !== "all") emptyText = "No matching files found";
+                container.innerHTML = `<div class="empty-msg">${emptyText}</div>`;
                 return;
             }
 
@@ -2708,9 +3068,21 @@
             }
         }
 
-        function openFolder(name) {
-            scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
-            currentPath = currentPath + name + "/";
+        function openFolderItem(item) {
+            if (!item || !item.name) return;
+            const targetPath = (item.path || "/") + item.name + "/";
+            if (!inStarred && !isGlobalSearch) {
+                scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
+            }
+            if (inStarred) {
+                inStarred = false;
+                document.getElementById("btnStarred").classList.remove("star-active");
+            }
+            if (isGlobalSearch) {
+                isGlobalSearch = false;
+                updateGlobalSearchUI();
+            }
+            currentPath = targetPath;
             history.pushState({ view: "folder", path: currentPath }, "");
             document.getElementById("searchInput").value = "";
             renderFiles();
@@ -2719,6 +3091,7 @@
 
         function openFolderModal() {
             if (inTrash) return showStatus("Exit Recycle Bin to create a folder.");
+            if (inStarred) return showStatus("Exit Starred view to create a folder.");
             const inp = document.getElementById("newFolderInput");
             inp.value = "";
             openModal("folderModal");
@@ -2790,6 +3163,7 @@
 
         async function handleUploadSelection(files) {
             if (inTrash) return showStatus("Exit Recycle Bin to upload files.");
+            if (inStarred) return showStatus("Exit Starred view to upload files.");
             if (!files || files.length === 0) return;
 
             const selectedArr = Array.from(files);
@@ -3307,7 +3681,7 @@
             }
         }
 
-        // --- Thumbnail Generator (Images + Videos of any size — v10.5 Upgraded) ---
+        // --- Thumbnail Generator (Images + Videos of any size) ---
         function createMediaThumbnail(file) {
             if (!file) return Promise.resolve(null);
             if ((file.type && file.type.startsWith("image/")) || isImageFile(file.name)) {
@@ -3409,7 +3783,15 @@
                 }
                 showMediaAtIndex(currentMediaIndex);
             } else {
-                downloadSingleFileProperly(item);
+                const sizeText = item.size ? ` (${formatBytes(item.size)})` : "";
+                const chunkNote = item.isChunked ? " This is a large file (>20 MB) and will stream directly to your device." : "";
+                openConfirm(
+                    "Download File?",
+                    `Download "${item.name || "Untitled"}"${sizeText}?${chunkNote}`,
+                    "Download",
+                    "btn-primary",
+                    () => downloadSingleFileProperly(item)
+                );
             }
         }
 
@@ -3454,6 +3836,35 @@
             document.getElementById("btnPrevMedia").classList.toggle("hidden", idx === 0);
             document.getElementById("btnNextMedia").classList.toggle("hidden", idx === currentMediaList.length - 1);
             document.getElementById("viewerInfoBtn").onclick = () => openPropertiesModal(item);
+
+            const vStarBtn = document.getElementById("viewerStarBtn");
+            if (vStarBtn) {
+                vStarBtn.innerHTML = item.isStarred ? ICONS.starFilled : ICONS.star;
+                vStarBtn.onclick = async () => {
+                    await toggleStarItems([item]);
+                    vStarBtn.innerHTML = item.isStarred ? ICONS.starFilled : ICONS.star;
+                    const newIdx = currentMediaList.indexOf(item);
+                    if (newIdx !== -1) {
+                        currentMediaIndex = newIdx;
+                        document.getElementById("viewerCounter").innerText = `${newIdx + 1} / ${currentMediaList.length}`;
+                    } else if (currentMediaList.length === 0) {
+                        closeViewer();
+                    } else {
+                        showMediaAtIndex(Math.min(currentMediaIndex, currentMediaList.length - 1));
+                    }
+                };
+            }
+
+            const vShareBtn = document.getElementById("viewerShareBtn");
+            if (vShareBtn) {
+                if (isPrivateMode() && !item.isChunked && item.fileId) {
+                    vShareBtn.style.display = "inline-flex";
+                    vShareBtn.innerHTML = ICONS.share;
+                    vShareBtn.onclick = () => openShareModal(item);
+                } else {
+                    vShareBtn.style.display = "none";
+                }
+            }
 
             const content = document.getElementById("viewerContent");
             const hint = document.getElementById("viewerHint");
@@ -3781,4 +4192,3 @@
     </script>
 </body>
 </html>
-
