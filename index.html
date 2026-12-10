@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.7.1</title>
+    <title>TeleCloud Drive v10.8</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -748,7 +748,7 @@
                         const data = await res.json();
                         if (data && data.ok && data.token) {
                             mediaToken = data.token;
-                            mediaTokenExp = Number(data.expiresAt) || (Date.now() + 2 * 60 * 60 * 1000);
+                            mediaTokenExp = Number(data.expiresAt) || (Date.now() + 4 * 60 * 60 * 1000);
                             try {
                                 sessionStorage.setItem("td_media_token", mediaToken);
                                 sessionStorage.setItem("td_media_token_exp", String(mediaTokenExp));
@@ -1358,6 +1358,10 @@
         function isPdfFile(name = "") { return /\.pdf$/i.test(name); }
         function isAudioFile(name = "") { return /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(name); }
 
+        function canStreamChunkedVideo(item) {
+            return isPrivateMode() && Boolean(item && item.isChunked && Array.isArray(item.chunks) && item.chunks.length > 0 && isVideoFile(item.name));
+        }
+
         function snapshotState() {
             return {
                 files: JSON.parse(JSON.stringify(fileHistory)),
@@ -1430,6 +1434,11 @@
 
         function buildPrivateFileUrl(fileId, fileName = "file", forceDownload = false) {
             return `${WORKER_BASE}/api/file?fileId=${encodeURIComponent(fileId)}&name=${encodeURIComponent(fileName)}${forceDownload ? "&dl=1" : ""}&token=${encodeURIComponent(mediaToken)}`;
+        }
+
+        function buildPrivateStreamUrl(item) {
+            const id = ensureItemId(item);
+            return `${WORKER_BASE}/api/stream?id=${encodeURIComponent(id)}&name=${encodeURIComponent(item.name || "video.mp4")}&token=${encodeURIComponent(mediaToken)}`;
         }
 
         function fetchPrivateFile(fileId, fileName = "file") {
@@ -1714,7 +1723,7 @@
                     authMode = "private";
                     appPassword = pwd;
                     mediaToken = data.token || "";
-                    mediaTokenExp = Number(data.expiresAt) || (Date.now() + 2 * 60 * 60 * 1000);
+                    mediaTokenExp = Number(data.expiresAt) || (Date.now() + 4 * 60 * 60 * 1000);
                     licenseKey = "";
                     botToken = "";
                     chatId = "";
@@ -1806,7 +1815,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.7.1 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -1998,7 +2007,7 @@
             return list;
         }
 
-        // --- Dynamic Priority Search (v10.7.1), Global Toggle, Per-Folder Filters & Starred ---
+        // --- Dynamic Priority Search, Global Toggle, Per-Folder Filters & Starred ---
         function isActiveGlobalSearch(query = activeSearchQuery) {
             return isGlobalSearch && !inTrash && !inStarred && Boolean(query);
         }
@@ -2257,7 +2266,7 @@
             }
         }
 
-        // --- Safe Single-File Share Link (Website Ready for Worker v10.2) ---
+        // --- Safe Single-File Share Link ---
         function openShareModal(item) {
             if (!item || item.type === "folder") return;
             if (!isPrivateMode()) {
@@ -2320,7 +2329,7 @@
                     resBox.style.display = "block";
                     showStatus("Share link generated.");
                 } else if (res.status === 404 || res.status === 405 || res.status === 501) {
-                    notice.innerText = "Cloudflare Worker update required: Your website is ready for Share Links, but your Cloudflare Worker needs the v10.2 update before links can be generated.";
+                    notice.innerText = "Cloudflare Worker update required: Please deploy the latest Worker script before generating Share Links.";
                     notice.style.display = "block";
                 } else {
                     notice.innerText = (data && data.error) ? data.error : "Could not generate share link. Please check your connection or Worker update.";
@@ -2961,7 +2970,7 @@
             };
         }
 
-        // --- Incremental Infinite Scroll Renderer (v10.7.1 Dynamic Highlight + Video/Star Badges) ---
+        // --- Incremental Infinite Scroll Renderer (v10.8 Dynamic Highlight + Video/Star Badges + Chunked Video Stream) ---
         let activeRenderList = [];
         let activeRenderIsTrash = false;
         let renderedCount = 0;
@@ -3234,7 +3243,7 @@
                 ? rankSearchItems(rawFiles, query, tokens)
                 : applySortToList(rawFiles, fileHistory, fileSortMode);
 
-            currentMediaList = files.filter(f => !f.isChunked && (isImageFile(f.name) || isVideoFile(f.name)));
+            currentMediaList = files.filter(f => (!f.isChunked && (isImageFile(f.name) || isVideoFile(f.name))) || canStreamChunkedVideo(f));
             const items = [...folders, ...files];
             currentVisibleItems = items;
             activeRenderList = items;
@@ -3980,9 +3989,27 @@
             });
         }
 
+        function cleanupViewerMedia() {
+            const content = document.getElementById("viewerContent");
+            if (!content) return;
+            const vids = content.querySelectorAll("video");
+            vids.forEach(v => {
+                v.onerror = null;
+                try {
+                    v.pause();
+                    v.removeAttribute("src");
+                    v.load();
+                } catch (e) {}
+            });
+        }
+
         function handleFileClick(item) {
-            if (!item.isChunked && (isImageFile(item.name) || isVideoFile(item.name))) {
-                const idx = currentMediaList.findIndex(m => m === item || m.fileId === item.fileId);
+            if ((!item.isChunked && (isImageFile(item.name) || isVideoFile(item.name))) || canStreamChunkedVideo(item)) {
+                const idx = currentMediaList.findIndex(m =>
+                    m === item ||
+                    (m.id && item.id && m.id === item.id) ||
+                    (m.fileId && item.fileId && m.fileId === item.fileId)
+                );
                 currentMediaIndex = idx !== -1 ? idx : 0;
                 if (!isViewerOpen) {
                     isViewerOpen = true;
@@ -4020,7 +4047,7 @@
         async function preloadAdjacentImage(adjIdx) {
             if (!isViewerOpen || adjIdx < 0 || adjIdx >= currentMediaList.length) return;
             const adjItem = currentMediaList[adjIdx];
-            if (!adjItem || !isImageFile(adjItem.name) || viewerPreloadMap.has(adjItem.fileId)) return;
+            if (!adjItem || adjItem.isChunked || !adjItem.fileId || !isImageFile(adjItem.name) || viewerPreloadMap.has(adjItem.fileId)) return;
             if (isPrivateMode()) await ensureMediaToken();
             const url = isPrivateMode()
                 ? buildPrivateFileUrl(adjItem.fileId, adjItem.name || "image.jpg", false)
@@ -4035,6 +4062,7 @@
 
         async function showMediaAtIndex(idx) {
             if (idx < 0 || idx >= currentMediaList.length) return;
+            cleanupViewerMedia();
             currentMediaIndex = idx;
             resetZoom();
 
@@ -4157,28 +4185,58 @@
                 hdLoader.src = fullUrl;
             } else {
                 document.getElementById("mediaViewer").classList.remove("ui-hidden");
-                content.innerHTML = `<div style="color:#94a3b8;font-size:14px;">Loading video...</div>`;
+                const isChunkedStream = canStreamChunkedVideo(item);
+                content.innerHTML = `<div style="color:#94a3b8;font-size:14px;">${isChunkedStream ? "Preparing video stream..." : "Loading video..."}</div>`;
+
                 let videoUrl = "";
-                if (isPrivateMode()) {
+                if (isChunkedStream) {
                     await ensureMediaToken();
+                    if (!isViewerOpen || currentMediaIndex !== idx) return;
+                    videoUrl = buildPrivateStreamUrl(item);
+                } else if (isPrivateMode()) {
+                    await ensureMediaToken();
+                    if (!isViewerOpen || currentMediaIndex !== idx) return;
                     videoUrl = item.fileId ? buildPrivateFileUrl(item.fileId, item.name || "video.mp4", false) : "";
                 } else {
                     const url = await getTelegramDirectUrl(item.fileId);
                     if (!isViewerOpen || currentMediaIndex !== idx) return;
                     if (url) videoUrl = buildWorkerUrl(url, item.name, false);
                 }
+
                 if (!videoUrl) {
                     content.innerHTML = `<div style="color:#f87171;font-size:14px;padding:20px;text-align:center;">Unable to play video.</div>`;
                     return;
                 }
+
+                let posterUrl = "";
+                if (item.thumbFileId) {
+                    posterUrl = (await getCachedThumbUrl(item.thumbFileId)) || "";
+                    if (!isViewerOpen || currentMediaIndex !== idx) return;
+                    if (!posterUrl && isPrivateMode()) {
+                        posterUrl = buildPrivateFileUrl(item.thumbFileId, "thumb.jpg", false);
+                    }
+                }
+
                 content.innerHTML = "";
                 const vid = document.createElement("video");
+                if (posterUrl) vid.poster = posterUrl;
                 vid.src = videoUrl;
                 vid.controls = true;
                 vid.autoplay = true;
                 vid.playsInline = true;
+                vid.preload = "metadata";
+                vid.onerror = () => {
+                    if (!isViewerOpen || currentMediaIndex !== idx) return;
+                    cleanupViewerMedia();
+                    const errMsg = isChunkedStream
+                        ? "This video format or audio codec isn't supported by your browser (e.g. MKV/AC3), or the stream was interrupted. Tap Download below to save and play it in VLC / MX Player."
+                        : "Unable to play this video in browser. Tap Download below to save and play it on your device.";
+                    content.innerHTML = `<div style="color:#f87171;font-size:14px;padding:22px;text-align:center;max-width:340px;line-height:1.5;">${errMsg}</div>`;
+                };
                 content.appendChild(vid);
-                hint.innerText = "Swipe left or right to switch media";
+                hint.innerText = isChunkedStream
+                    ? "Streaming large video • Swipe left or right to switch media"
+                    : "Swipe left or right to switch media";
             }
         }
 
@@ -4192,6 +4250,7 @@
         function closeViewerInternal() {
             isViewerOpen = false;
             clearTimeout(singleTapTimer);
+            cleanupViewerMedia();
             const mv = document.getElementById("mediaViewer");
             mv.classList.remove("open", "ui-hidden");
             document.getElementById("viewerContent").innerHTML = "";
