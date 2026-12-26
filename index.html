@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.3</title>
+    <title>TeleCloud Drive v10.8.4</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -271,6 +271,8 @@
         .grid-view .item-card { flex-direction: column; padding: 8px; gap: 6px; align-items: stretch; }
         .grid-view .item-left { flex-direction: column; gap: 6px; width: 100%; text-align: center; }
         .grid-view .thumb-box { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 10px; }
+        .grid-view .thumb-box.folder-bg > svg { width: 58%; height: auto; max-width: 88px; }
+        .grid-view .thumb-box:not(.folder-bg) > svg { width: 42%; height: auto; max-width: 64px; }
         .grid-view .item-name { font-size: 12px; -webkit-line-clamp: 2; }
         .grid-view .item-sub { display: none; }
         .grid-view .item-actions { justify-content: center; width: 100%; border-top: 1px solid var(--surface-2); padding-top: 6px; }
@@ -527,7 +529,7 @@
                 </div>
                 <div class="drawer-title-wrap">
                     <div class="drawer-title">TeleCloud</div>
-                    <span class="drawer-version">v10.8.3</span>
+                    <span class="drawer-version">v10.8.4</span>
                 </div>
             </div>
             <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
@@ -2009,8 +2011,9 @@
             }
         }
 
-        function applyVideoFallback(el) {
-            if (!el || !el.isConnected) return;
+        function applyVideoFallback(el, requireConnected = false) {
+            if (!el) return;
+            if (requireConnected && !el.isConnected) return;
             Array.from(el.childNodes).forEach(node => {
                 if (node.nodeType === 1 && (node.classList.contains("video-play-badge") || node.classList.contains("star-badge"))) {
                     return;
@@ -2022,14 +2025,15 @@
             el.dataset.thumbLoaded = "1";
         }
 
-        function attachThumbImage(el, img, fid) {
-            if (!el || !el.isConnected) return;
+        function attachThumbImage(el, img, fid, requireConnected = false) {
+            if (!el) return;
+            if (requireConnected && !el.isConnected) return;
             const isVid = el.classList.contains("is-video");
-            const finalize = () => {
-                if (!el.isConnected) return;
+            const finalize = (fromAsync) => {
+                if ((fromAsync || requireConnected) && !el.isConnected) return;
                 if (isVid && isImageMostlyBlack(img)) {
                     if (fid) blackThumbIds.add(fid);
-                    applyVideoFallback(el);
+                    applyVideoFallback(el, fromAsync || requireConnected);
                     return;
                 }
                 Array.from(el.childNodes).forEach(node => {
@@ -2045,9 +2049,9 @@
             };
 
             if (img.complete && img.naturalWidth > 0) {
-                finalize();
+                finalize(false);
             } else {
-                img.onload = finalize;
+                img.onload = () => finalize(true);
                 img.onerror = () => {
                     if (!el.isConnected) return;
                     // Guard: if a blob URL was evicted from RAM while card scrolled back into view, re-observe cleanly
@@ -2058,7 +2062,7 @@
                         thumbObserver.observe(el);
                         return;
                     }
-                    if (isVid) applyVideoFallback(el);
+                    if (isVid) applyVideoFallback(el, true);
                 };
             }
         }
@@ -2124,7 +2128,7 @@
         async function loadThumbnailIntoElement(el, fid, isDedicatedThumb) {
             if (!el || !el.isConnected || el.dataset.thumbLoaded === "1") return;
             if (el.classList.contains("is-video") && blackThumbIds.has(fid)) {
-                applyVideoFallback(el);
+                applyVideoFallback(el, true);
                 return;
             }
             const cachedUrl = await getCachedThumbUrl(fid);
@@ -2133,7 +2137,7 @@
                 const img = document.createElement("img");
                 img.decoding = "async";
                 img.alt = "";
-                attachThumbImage(el, img, fid);
+                attachThumbImage(el, img, fid, true);
                 img.src = cachedUrl;
                 return;
             }
@@ -2159,7 +2163,7 @@
                             const img = document.createElement("img");
                             img.decoding = "async";
                             img.alt = "";
-                            attachThumbImage(el, img, fid);
+                            attachThumbImage(el, img, fid, true);
                             img.src = objUrl;
                             return;
                         }
@@ -2172,11 +2176,11 @@
                     img.decoding = "async";
                     img.alt = "";
                     img.onload = () => {
-                        attachThumbImage(el, img, fid);
+                        attachThumbImage(el, img, fid, true);
                         resolve();
                     };
                     img.onerror = () => {
-                        if (el.isConnected && el.classList.contains("is-video")) applyVideoFallback(el);
+                        if (el.isConnected && el.classList.contains("is-video")) applyVideoFallback(el, true);
                         resolve();
                     };
                     img.src = buildPrivateFileUrl(fid, "thumb.jpg", false);
@@ -2197,7 +2201,7 @@
                         const img = document.createElement("img");
                         img.decoding = "async";
                         img.alt = "";
-                        attachThumbImage(el, img, fid);
+                        attachThumbImage(el, img, fid, true);
                         img.src = objUrl;
                         return;
                     }
@@ -2208,11 +2212,11 @@
                 img.decoding = "async";
                 img.alt = "";
                 img.onload = () => {
-                    attachThumbImage(el, img, fid);
+                    attachThumbImage(el, img, fid, true);
                     resolve();
                 };
                 img.onerror = () => {
-                    if (el.isConnected && el.classList.contains("is-video")) applyVideoFallback(el);
+                    if (el.isConnected && el.classList.contains("is-video")) applyVideoFallback(el, true);
                     resolve();
                 };
                 img.src = tgUrl;
@@ -2328,7 +2332,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.8.3 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8.4 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -3651,8 +3655,10 @@
                     img.alt = "";
                     thumb.dataset.thumbId = thumbId;
                     thumb.dataset.isThumb = hasDedicatedThumb ? "1" : "0";
+                    thumb.dataset.thumbQueued = "0";
+                    thumb.dataset.thumbLoaded = "0";
                     if (isVideo) thumb.classList.add("video-fallback");
-                    attachThumbImage(thumb, img, thumbId);
+                    attachThumbImage(thumb, img, thumbId, false);
                     img.src = cachedUrl;
                 } else {
                     if (isVideo) {
@@ -5276,4 +5282,3 @@
     </script>
 </body>
 </html>
-
