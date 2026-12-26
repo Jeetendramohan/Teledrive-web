@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.4</title>
+    <title>TeleCloud Drive v10.8.5</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -68,6 +68,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; -webkit-tap-highlight-color: transparent; }
         html, body { overflow-anchor: none; }
         body { background: var(--bg); color: var(--text); padding-bottom: 120px; min-height: 100vh; transition: background 0.2s, color 0.2s; }
+        body.move-open { overflow: hidden; }
 
         #loginScreen { max-width: 400px; margin: 48px auto; padding: 28px 24px; background: var(--surface); border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); width: calc(100% - 32px); }
         .brand-header { text-align: center; margin-bottom: 20px; }
@@ -87,6 +88,7 @@
 
         .btn { border: none; border-radius: 12px; padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s; }
         .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none; }
         .btn-primary { background: var(--primary); color: #ffffff; }
         [data-theme="dark"] .btn-primary { color: #0b1120; }
         .btn-danger { background: var(--danger); color: #ffffff; }
@@ -102,8 +104,8 @@
         .icon-btn { background: var(--surface-2); color: var(--text); border: 1px solid transparent; border-radius: 12px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
         .icon-btn:hover { border-color: var(--border); }
         .icon-btn:active { transform: scale(0.93); }
-        .topbar .icon-btn { border-radius: 50%; background: transparent; border: none; width: 40px; height: 40px; }
-        .topbar .icon-btn:hover { background: var(--surface-2); }
+        .topbar .icon-btn, .move-topbar .icon-btn { border-radius: 50%; background: transparent; border: none; width: 40px; height: 40px; }
+        .topbar .icon-btn:hover, .move-topbar .icon-btn:hover { background: var(--surface-2); }
 
         .search-box { position: relative; flex: 1; min-width: 0; }
         .search-box input { width: 100%; height: 44px; padding: 0 52px 0 38px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
@@ -280,11 +282,35 @@
         .grid-view .select-check { position: absolute; top: 8px; right: 8px; z-index: 3; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
 
         @media (min-width: 768px) {
-            .topbar { padding: 10px 18px; }
+            .topbar, .move-topbar { padding: 10px 18px; }
             .grid-view { gap: 12px; }
         }
 
         .empty-msg { text-align: center; color: var(--muted); padding: 48px 20px; font-size: 14px; }
+
+        /* Google Drive-Style Full-Screen Move Picker Overlay (v10.8.5) */
+        #moveOverlay { position: fixed; inset: 0; background: var(--bg); z-index: 160; display: none; flex-direction: column; }
+        #moveOverlay.open { display: flex; }
+        .move-shell { width: 100%; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+        .move-topbar { min-height: 64px; background: var(--topbar-bg); backdrop-filter: blur(12px); padding: 10px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        #moveOverlay .search-box input { padding: 0 16px 0 38px; }
+        #moveOverlay .search-box.has-query input { padding-right: 40px; }
+        #moveOverlay .search-clear-btn { right: 10px; }
+
+        .move-path-bar { padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 38px; }
+        .move-dest-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; flex-shrink: 0; }
+
+        .move-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 16px 24px; overscroll-behavior: contain; }
+        #moveGridContainer .item-card.move-file-dim { opacity: 0.5; cursor: default; pointer-events: none; box-shadow: none; }
+        #moveGridContainer .item-card.move-file-dim:hover { border-color: var(--border); }
+        #moveGridContainer.grid-view .item-card.move-search-card .item-sub { display: block; font-size: 10.5px; margin-top: 2px; }
+        .move-section-label { grid-column: 1 / -1; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); padding: 6px 2px 2px; }
+
+        .move-footer { padding: 12px 16px; background: var(--surface); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08); }
+        [data-theme="dark"] .move-footer { box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35); }
+        .move-footer-info { font-size: 12.5px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+        .move-footer-btns { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .move-footer-btns .btn { padding: 10px 18px; border-radius: 99px; }
 
         /* Upload Progress Pill (Bottom-Left — Zero Overlap with + FAB) */
         #fabUploads { position: fixed; bottom: 22px; left: 16px; background: var(--surface); color: var(--text); border: 1.5px solid var(--primary); border-radius: 99px; height: 48px; padding: 0 16px; display: none; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.25); cursor: pointer; z-index: 50; transition: bottom 0.2s ease, transform 0.15s; }
@@ -366,19 +392,6 @@
         .folder-opt { padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text); transition: 0.15s; }
         .folder-opt.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 700; }
         .folder-opt:active { background: var(--primary-soft); border-color: var(--primary); }
-
-        .move-row { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); font-size: 13.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; transition: 0.15s; text-align: left; }
-        .move-row:hover { border-color: var(--primary); background: var(--selected-bg); }
-        .move-row:active { transform: scale(0.99); }
-        .move-row.is-current { opacity: 0.65; cursor: default; }
-        .move-row.is-current:hover { border-color: var(--border); background: var(--bg); }
-        .move-row-left { display: flex; align-items: center; gap: 10px; overflow: hidden; flex: 1; }
-        .move-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--folder-bg); color: var(--folder-color); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .move-icon.home-icon { background: var(--primary-soft); color: var(--primary); }
-        .move-name-wrap { overflow: hidden; flex: 1; }
-        .move-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .move-subpath { font-size: 11px; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .current-badge { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); flex-shrink: 0; }
 
         #mediaViewer { position: fixed; inset: 0; background: #000; z-index: 200; display: none; flex-direction: column; user-select: none; }
         #mediaViewer.open { display: flex; }
@@ -529,7 +542,7 @@
                 </div>
                 <div class="drawer-title-wrap">
                     <div class="drawer-title">TeleCloud</div>
-                    <span class="drawer-version">v10.8.4</span>
+                    <span class="drawer-version">v10.8.5</span>
                 </div>
             </div>
             <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
@@ -596,6 +609,36 @@
         <button type="button" class="fab-main-btn" id="btnCreateFab" onclick="toggleFabMenu()" title="Upload or New Folder">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
+    </div>
+
+    <div id="moveOverlay">
+        <div class="move-shell">
+            <div class="move-topbar">
+                <button type="button" class="icon-btn" id="moveBackBtn" onclick="handleMoveTopBack()" title="Close / Back"></button>
+                <div class="search-box" id="moveSearchBoxWrap">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="moveSearchInput" placeholder="Search folders..." oninput="onMoveSearchInput()">
+                    <button type="button" class="search-clear-btn" id="btnClearMoveSearch" onclick="clearMoveSearch()" title="Clear search">✕</button>
+                </div>
+                <button type="button" class="icon-btn" onclick="openFolderModalFromMove()" title="New Folder">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><line x1="12" y1="10" x2="12" y2="16"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
+                </button>
+            </div>
+            <div class="move-path-bar" id="movePathBar">
+                <span class="move-dest-label">To:</span>
+                <div class="path-text" id="movePathDisplay"></div>
+            </div>
+            <div class="move-body" id="moveBody">
+                <div id="moveGridContainer" class="list-view"></div>
+            </div>
+            <div class="move-footer">
+                <div class="move-footer-info" id="moveFooterInfo">Select destination</div>
+                <div class="move-footer-btns">
+                    <button type="button" class="btn btn-soft" onclick="closeMoveOverlay()">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="btnConfirmMove" onclick="confirmMoveHere()">Move</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="modal-backdrop" id="settingsModal">
@@ -756,7 +799,7 @@
     <div class="modal-backdrop" id="folderModal">
         <div class="modal-card">
             <div class="modal-title">New Folder</div>
-            <input type="text" id="newFolderInput" class="modal-input" placeholder="Enter folder name">
+            <input type="text" id="newFolderInput" class="modal-input" placeholder="Enter folder name" onkeydown="if(event.key==='Enter') confirmCreateFolder()">
             <div class="modal-actions">
                 <button class="btn btn-soft" onclick="closeModal('folderModal')">Cancel</button>
                 <button class="btn btn-primary" onclick="confirmCreateFolder()">Create</button>
@@ -771,20 +814,6 @@
             <div class="modal-actions">
                 <button class="btn btn-soft" onclick="closeModal('renameModal')">Cancel</button>
                 <button class="btn btn-primary" onclick="confirmRenameItem()">Save</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-backdrop" id="moveModal">
-        <div class="modal-card">
-            <div class="modal-title">
-                <span>Move to Folder</span>
-                <button class="mini-btn" onclick="closeModal('moveModal')">✕</button>
-            </div>
-            <input type="text" id="moveSearchInput" class="modal-input" placeholder="Search folders..." oninput="renderMoveFolderList()">
-            <div class="modal-list" id="moveFolderList"></div>
-            <div class="modal-actions">
-                <button class="btn btn-soft" onclick="closeModal('moveModal')">Cancel</button>
             </div>
         </div>
     </div>
@@ -948,6 +977,15 @@
         let isDrawerOpen = false;
         let isFabOpen = false;
 
+        // Google Drive-Style Full-Screen Move Picker State (v10.8.5)
+        let isMoveOverlayOpen = false;
+        let moveCurrentPath = "/";
+        let moveSearchDebounceTimer = null;
+        let folderCreateFromMove = false;
+        let moveRenderFilesList = [];
+        let moveRenderedFilesCount = 0;
+        let moveScrollSentinelEl = null;
+
         const legacySort = localStorage.getItem("td_sort") || "newest";
         let folderSortMode = localStorage.getItem("td_sort_folders") || legacySort;
         let fileSortMode = localStorage.getItem("td_sort_files") || legacySort;
@@ -1063,7 +1101,6 @@
         function getMemoryThumbUrl(thumbId) {
             if (!thumbId || !thumbObjectUrls.has(thumbId)) return null;
             const url = thumbObjectUrls.get(thumbId);
-            // Refresh LRU order so actively viewed thumbnails stay in memory
             thumbObjectUrls.delete(thumbId);
             thumbObjectUrls.set(thumbId, url);
             return url;
@@ -1127,7 +1164,9 @@
             playOverlay: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
             play: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
             pause: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
-            close: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+            close: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+            closeLg: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+            backArrow: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`
         };
 
         function applyTheme() {
@@ -1163,7 +1202,7 @@
             const wrap = document.getElementById("createFabWrap");
             if (!wrap) return;
             const workspaceVisible = document.getElementById("workspace").style.display !== "none";
-            const shouldShow = workspaceVisible && !inTrash && !inStarred && !inRecent && !isMultiSelect;
+            const shouldShow = workspaceVisible && !inTrash && !inStarred && !inRecent && !isMultiSelect && !isMoveOverlayOpen;
             if (!shouldShow && isFabOpen) closeFabMenuInternal();
             wrap.classList.toggle("hidden", !shouldShow);
         }
@@ -1324,7 +1363,6 @@
         }
 
         function triggerUploadFromFab() {
-            // Avoid calling history.back() right before fileInput.click() to prevent mobile picker reload clashes
             closeFabMenuInternal();
             const fileInput = document.getElementById("fileInput");
             const onFocusBack = () => {
@@ -1336,6 +1374,7 @@
 
         function triggerNewFolderFromFab() {
             closeFabMenuInternal();
+            folderCreateFromMove = false;
             openFolderModal(true);
         }
 
@@ -1640,6 +1679,7 @@
         function closeModalInternal(id) {
             const el = document.getElementById(id);
             if (el) el.classList.remove("open");
+            if (id === "folderModal") folderCreateFromMove = false;
             const idx = openModalStack.lastIndexOf(id);
             if (idx !== -1) openModalStack.splice(idx, 1);
         }
@@ -1663,6 +1703,7 @@
             }
             if (openModalStack.length > 0) {
                 const topId = openModalStack.pop();
+                if (topId === "folderModal") folderCreateFromMove = false;
                 if (topId === "dupUploadModal") {
                     document.getElementById("dupUploadModal").classList.remove("open");
                     if (dupChoiceResolver) {
@@ -1676,6 +1717,7 @@
                 if (el) el.classList.remove("open");
                 return;
             }
+            if (isMoveOverlayOpen) { handleMovePopstate(); return; }
             if (isDrawerOpen) { closeDrawerInternal(); return; }
             if (isFabOpen) { closeFabMenuInternal(); return; }
             if (isViewerOpen) { closeViewerInternal(); return; }
@@ -2006,7 +2048,6 @@
                 ctx.drawImage(img, 0, 0, 24, 24);
                 return isCanvasMostlyBlack(c);
             } catch (e) {
-                // Safe fallback for cross-origin images in Custom Login
                 return false;
             }
         }
@@ -2054,7 +2095,6 @@
                 img.onload = () => finalize(true);
                 img.onerror = () => {
                     if (!el.isConnected) return;
-                    // Guard: if a blob URL was evicted from RAM while card scrolled back into view, re-observe cleanly
                     if (fid && el.dataset.thumbRetry !== "1") {
                         el.dataset.thumbRetry = "1";
                         el.dataset.thumbLoaded = "0";
@@ -2088,11 +2128,9 @@
 
         function drainThumbQueue() {
             while (activeThumbLoads < MAX_THUMB_CONCURRENCY && thumbLoadQueue.length > 0) {
-                // Visible-first (LIFO): prioritize the most recently scrolled-into-view items
                 const job = thumbLoadQueue.pop();
                 if (!job || !job.el || !job.el.isConnected || job.el.dataset.thumbLoaded === "1") continue;
 
-                // If user scrolled far past this card, skip network fetch and re-observe for when they scroll back
                 if (!isNearViewport(job.el)) {
                     job.el.dataset.thumbQueued = "0";
                     thumbObserver.observe(job.el);
@@ -2332,7 +2370,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.8.4 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8.5 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -2525,7 +2563,80 @@
             return list;
         }
 
-        // --- Dynamic Priority Search, Global Toggle, Per-Folder Filters, Recent & Starred ---
+        // --- Typo-Tolerant Fuzzy Search + Global Toggle + Filters + Recent & Starred (v10.8.5) ---
+        function getMaxTyposForLen(len) {
+            if (len <= 2) return 0;
+            if (len <= 5) return 1;
+            return 2;
+        }
+
+        function damerauLevenshteinBounded(a, b, maxDist) {
+            const la = a.length, lb = b.length;
+            if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+            if (a === b) return 0;
+            if (maxDist === 0) return 1;
+
+            const d = new Array(la + 1);
+            for (let i = 0; i <= la; i++) {
+                d[i] = new Int16Array(lb + 1);
+                d[i][0] = i;
+            }
+            for (let j = 0; j <= lb; j++) d[0][j] = j;
+
+            for (let i = 1; i <= la; i++) {
+                let rowMin = maxDist + 1;
+                const ai = a.charCodeAt(i - 1);
+                for (let j = 1; j <= lb; j++) {
+                    const cost = ai === b.charCodeAt(j - 1) ? 0 : 1;
+                    let val = Math.min(
+                        d[i - 1][j] + 1,
+                        d[i][j - 1] + 1,
+                        d[i - 1][j - 1] + cost
+                    );
+                    if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1)) {
+                        val = Math.min(val, d[i - 2][j - 2] + 1);
+                    }
+                    d[i][j] = val;
+                    if (val < rowMin) rowMin = val;
+                }
+                if (rowMin > maxDist) return maxDist + 1;
+            }
+            return d[la][lb];
+        }
+
+        function getBestFuzzyDistForToken(tok, words, baseName) {
+            const maxDist = getMaxTyposForLen(tok.length);
+            if (maxDist === 0) return maxDist + 1;
+            let best = maxDist + 1;
+
+            for (let i = 0; i < words.length; i++) {
+                const w = words[i];
+                if (!w) continue;
+                let dist = damerauLevenshteinBounded(tok, w, Math.min(maxDist, best - 1));
+                if (dist < best) best = dist;
+                if (best === 1) return 1;
+
+                // Allow prefix typo match for 4+ char tokens (e.g. "scrensh" -> "screenshots", "vido" -> "videos")
+                if (tok.length >= 4 && w.length > tok.length) {
+                    const p1 = w.slice(0, tok.length);
+                    dist = damerauLevenshteinBounded(tok, p1, Math.min(maxDist, best - 1));
+                    if (dist < best) best = dist;
+                    if (w.length >= tok.length + 1 && best > 1) {
+                        const p2 = w.slice(0, tok.length + 1);
+                        dist = damerauLevenshteinBounded(tok, p2, Math.min(maxDist, best - 1));
+                        if (dist < best) best = dist;
+                    }
+                }
+                if (best === 1) return 1;
+            }
+
+            if (best > 1 && baseName && Math.abs(baseName.length - tok.length) <= maxDist) {
+                const dist = damerauLevenshteinBounded(tok, baseName, Math.min(maxDist, best - 1));
+                if (dist < best) best = dist;
+            }
+            return best;
+        }
+
         function isActiveGlobalSearch(query = activeSearchQuery) {
             return isGlobalSearch && !inTrash && !inStarred && !inRecent && Boolean(query);
         }
@@ -2619,23 +2730,43 @@
         function getSearchMatchScore(name, query, tokens) {
             if (!query || !tokens.length) return 1;
             const lower = (name || "").toLowerCase();
-            for (let i = 0; i < tokens.length; i++) {
-                if (!lower.includes(tokens[i])) return 0;
-            }
             const dotIdx = lower.lastIndexOf(".");
             const baseName = dotIdx > 0 ? lower.slice(0, dotIdx) : lower;
             const words = lower.split(/[\s_\-.\(\)\[\]]+/).filter(Boolean);
 
-            if (lower === query || baseName === query) return 1000;
-            if (lower.startsWith(query)) return 800;
-
-            const allStartWord = tokens.every(tok => words.some(w => w.startsWith(tok)));
-            if (allStartWord) {
-                return (words[0] && words[0].startsWith(tokens[0])) ? 700 : 650;
+            let allExact = true;
+            for (let i = 0; i < tokens.length; i++) {
+                if (!lower.includes(tokens[i])) {
+                    allExact = false;
+                    break;
+                }
             }
-            if (words.some(w => w.startsWith(query))) return 550;
-            if (lower.includes(query)) return 350;
-            return 200;
+
+            if (allExact) {
+                if (lower === query || baseName === query) return 1000;
+                if (lower.startsWith(query)) return 800;
+
+                const allStartWord = tokens.every(tok => words.some(w => w.startsWith(tok)));
+                if (allStartWord) {
+                    return (words[0] && words[0].startsWith(tokens[0])) ? 700 : 650;
+                }
+                if (words.some(w => w.startsWith(query))) return 550;
+                if (lower.includes(query)) return 350;
+                return 200;
+            }
+
+            // Typo-tolerant fuzzy fallback (exact matches always rank above fuzzy matches)
+            let totalDist = 0;
+            for (let i = 0; i < tokens.length; i++) {
+                const tok = tokens[i];
+                if (lower.includes(tok)) continue;
+                const maxDist = getMaxTyposForLen(tok.length);
+                if (maxDist === 0) return 0;
+                const dist = getBestFuzzyDistForToken(tok, words, baseName);
+                if (dist > maxDist) return 0;
+                totalDist += dist;
+            }
+            return Math.max(40, 160 - totalDist * 35);
         }
 
         function rankSearchItems(arr, query, tokens) {
@@ -2671,15 +2802,49 @@
             }
             const lower = str.toLowerCase();
             const ranges = [];
+            const wordSpans = [];
+            const wordRe = /[^\s_\-.\(\)\[\]]+/g;
+            let wm;
+            while ((wm = wordRe.exec(lower)) !== null) {
+                wordSpans.push({ word: wm[0], start: wm.index, end: wm.index + wm[0].length });
+            }
+
             for (let i = 0; i < tokens.length; i++) {
                 const tok = tokens[i];
                 if (!tok) continue;
+                let foundExact = false;
                 let pos = lower.indexOf(tok);
                 while (pos !== -1) {
+                    foundExact = true;
                     ranges.push([pos, pos + tok.length]);
                     pos = lower.indexOf(tok, pos + tok.length);
                 }
+                if (!foundExact) {
+                    const maxDist = getMaxTyposForLen(tok.length);
+                    if (maxDist > 0) {
+                        let bestSpan = null;
+                        let bestDist = maxDist + 1;
+                        for (let j = 0; j < wordSpans.length; j++) {
+                            const sp = wordSpans[j];
+                            let d = damerauLevenshteinBounded(tok, sp.word, Math.min(maxDist, bestDist - 1));
+                            if (tok.length >= 4 && sp.word.length > tok.length) {
+                                const d1 = damerauLevenshteinBounded(tok, sp.word.slice(0, tok.length), Math.min(maxDist, bestDist - 1));
+                                if (d1 < d) d = d1;
+                                if (sp.word.length >= tok.length + 1) {
+                                    const d2 = damerauLevenshteinBounded(tok, sp.word.slice(0, tok.length + 1), Math.min(maxDist, bestDist - 1));
+                                    if (d2 < d) d = d2;
+                                }
+                            }
+                            if (d < bestDist) {
+                                bestDist = d;
+                                bestSpan = sp;
+                            }
+                        }
+                        if (bestSpan) ranges.push([bestSpan.start, bestSpan.end]);
+                    }
+                }
             }
+
             if (ranges.length === 0) {
                 el.innerText = str;
                 return;
@@ -2914,6 +3079,8 @@
                 gridCols = nextCols;
                 localStorage.setItem(isDesktop() ? "td_grid_cols_pc" : "td_grid_cols_mob", gridCols);
                 document.getElementById("fileContainer").style.setProperty("--grid-cols", gridCols);
+                const mg = document.getElementById("moveGridContainer");
+                if (mg) mg.style.setProperty("--grid-cols", gridCols);
                 showStatus(`Grid layout: ${gridCols} columns`);
             }
         }
@@ -2925,6 +3092,12 @@
             c.className = (isGrid ? "grid-view" : "list-view") + (isMultiSelect ? " multi-mode" : "");
             document.getElementById("btnView").innerHTML = isGrid ? ICONS.list : ICONS.grid;
             document.getElementById("gridSizeCtrl").classList.toggle("visible", isGrid);
+
+            const mg = document.getElementById("moveGridContainer");
+            if (mg) {
+                mg.style.setProperty("--grid-cols", gridCols);
+                mg.className = isGrid ? "grid-view" : "list-view";
+            }
         }
 
         let lastWasDesktop = isDesktop();
@@ -3319,95 +3492,447 @@
             showStatus("ZIP download started.");
         }
 
-        function openBatchMoveModal() {
-            if (selectedItems.size === 0) return;
-            document.getElementById("moveSearchInput").value = "";
-            renderMoveFolderList();
-            openModal("moveModal");
+        // --- Google Drive-Style Full-Screen Move Picker (v10.8.5) ---
+        const moveScrollSentinelObserver = new IntersectionObserver((entries) => {
+            if (entries.some(e => e.isIntersecting)) {
+                appendNextMoveFileBatch();
+            }
+        }, { root: document.getElementById("moveBody"), rootMargin: "320px" });
+
+        function isInvalidMoveDestination(targetPath) {
+            return [...selectedItems].some(
+                item => item.type === "folder" && targetPath.startsWith((item.path || "/") + item.name + "/")
+            );
         }
 
-        function renderMoveFolderList() {
-            const listEl = document.getElementById("moveFolderList");
-            const q = document.getElementById("moveSearchInput").value.trim().toLowerCase();
-            listEl.innerHTML = "";
+        function updateMoveSearchClearUI() {
+            const wrap = document.getElementById("moveSearchBoxWrap");
+            const inp = document.getElementById("moveSearchInput");
+            if (wrap && inp) {
+                wrap.classList.toggle("has-query", inp.value.length > 0);
+            }
+        }
 
-            const folderPaths = ["/"];
-            fileHistory.forEach(item => {
-                if (item.type === "folder") {
-                    const fp = (item.path || "/") + item.name + "/";
-                    if (!folderPaths.includes(fp)) folderPaths.push(fp);
-                }
-            });
-            folderPaths.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+        function openBatchMoveModal() {
+            if (selectedItems.size === 0) return;
+            moveCurrentPath = "/";
+            const inp = document.getElementById("moveSearchInput");
+            if (inp) inp.value = "";
+            updateMoveSearchClearUI();
 
-            const filtered = folderPaths.filter(fp => {
-                if (!q) return true;
-                const label = fp === "/" ? "home" : fp.toLowerCase();
-                return label.includes(q);
-            });
+            isMoveOverlayOpen = true;
+            document.body.classList.add("move-open");
+            document.getElementById("moveOverlay").classList.add("open");
+            updateCreateFabVisibility();
+            history.pushState({ view: "move" }, "");
+            renderMoveOverlay();
+        }
 
-            if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="empty-msg" style="padding:20px;">No matching folders</div>`;
+        function closeMoveOverlayInternal() {
+            isMoveOverlayOpen = false;
+            clearTimeout(moveSearchDebounceTimer);
+            moveScrollSentinelObserver.disconnect();
+            moveScrollSentinelEl = null;
+            moveRenderFilesList = [];
+            moveRenderedFilesCount = 0;
+            const ov = document.getElementById("moveOverlay");
+            if (ov) ov.classList.remove("open");
+            document.body.classList.remove("move-open");
+            updateCreateFabVisibility();
+        }
+
+        function closeMoveOverlay() {
+            if (!isMoveOverlayOpen) return;
+            closeMoveOverlayInternal();
+            if (history.state && history.state.view === "move") {
+                ignoreNextPopstate++;
+                history.back();
+            }
+        }
+
+        function handleMovePopstate() {
+            const inp = document.getElementById("moveSearchInput");
+            if (inp && inp.value.trim()) {
+                clearMoveSearch();
+                history.pushState({ view: "move" }, "");
+                return;
+            }
+            if (moveCurrentPath !== "/") {
+                const parts = moveCurrentPath.split("/").filter(Boolean);
+                parts.pop();
+                moveCurrentPath = parts.length ? "/" + parts.join("/") + "/" : "/";
+                renderMoveOverlay();
+                history.pushState({ view: "move" }, "");
+                return;
+            }
+            closeMoveOverlayInternal();
+        }
+
+        function handleMoveTopBack() {
+            const inp = document.getElementById("moveSearchInput");
+            if (inp && inp.value.trim()) {
+                clearMoveSearch();
+                return;
+            }
+            if (moveCurrentPath !== "/") {
+                const parts = moveCurrentPath.split("/").filter(Boolean);
+                parts.pop();
+                moveCurrentPath = parts.length ? "/" + parts.join("/") + "/" : "/";
+                renderMoveOverlay();
+                return;
+            }
+            closeMoveOverlay();
+        }
+
+        function onMoveSearchInput() {
+            updateMoveSearchClearUI();
+            clearTimeout(moveSearchDebounceTimer);
+            const val = document.getElementById("moveSearchInput").value.trim();
+            if (!val) {
+                renderMoveOverlay();
+                return;
+            }
+            moveSearchDebounceTimer = setTimeout(() => {
+                renderMoveOverlay();
+            }, 200);
+        }
+
+        function clearMoveSearch() {
+            clearTimeout(moveSearchDebounceTimer);
+            const inp = document.getElementById("moveSearchInput");
+            if (inp) {
+                inp.value = "";
+                inp.blur();
+            }
+            updateMoveSearchClearUI();
+            renderMoveOverlay();
+        }
+
+        function navigateMovePath(targetPath) {
+            const inp = document.getElementById("moveSearchInput");
+            if (inp) {
+                inp.value = "";
+                inp.blur();
+            }
+            updateMoveSearchClearUI();
+            moveCurrentPath = targetPath || "/";
+            renderMoveOverlay();
+            const body = document.getElementById("moveBody");
+            if (body) body.scrollTop = 0;
+        }
+
+        function openFolderModalFromMove() {
+            folderCreateFromMove = true;
+            openFolderModal(false);
+        }
+
+        function renderMovePathBar(rawQuery, resultCount) {
+            const disp = document.getElementById("movePathDisplay");
+            if (!disp) return;
+            disp.innerHTML = "";
+
+            const appendCrumb = (label, onClick) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "crumb-btn";
+                btn.innerText = label;
+                btn.onclick = onClick;
+                disp.appendChild(btn);
+            };
+            const appendSep = () => {
+                const sep = document.createElement("span");
+                sep.className = "crumb-sep";
+                sep.innerText = "/";
+                disp.appendChild(sep);
+            };
+            const appendCurrent = (text) => {
+                const cur = document.createElement("span");
+                cur.className = "crumb-current";
+                cur.innerText = text;
+                disp.appendChild(cur);
+            };
+
+            if (rawQuery) {
+                appendCrumb("Home", () => navigateMovePath("/"));
+                appendSep();
+                appendCurrent(`Search: "${rawQuery}" (${resultCount} folder${resultCount === 1 ? "" : "s"})`);
                 return;
             }
 
-            const activeGlobal = isActiveGlobalSearch();
-            filtered.forEach(fp => {
-                const isRoot = fp === "/";
-                const parts = fp.split("/").filter(Boolean);
-                const depth = parts.length;
-                const displayName = isRoot ? "Home" : parts[parts.length - 1];
-                const isCurrent = !activeGlobal && !inStarred && !inRecent && fp === currentPath;
+            const parts = moveCurrentPath.split("/").filter(Boolean);
+            if (parts.length === 0) {
+                appendCurrent("Home");
+                return;
+            }
 
-                const isInvalidSelf = [...selectedItems].some(
-                    item => item.type === "folder" && fp.startsWith((item.path || "/") + item.name + "/")
-                );
-                if (isInvalidSelf) return;
-
-                const row = document.createElement("button");
-                row.className = "move-row" + (isCurrent ? " is-current" : "");
-                if (!q && depth > 0) {
-                    row.style.paddingLeft = `${12 + Math.min(depth - 1, 4) * 18}px`;
-                }
-
-                const left = document.createElement("div");
-                left.className = "move-row-left";
-
-                const iconWrap = document.createElement("div");
-                iconWrap.className = "move-icon" + (isRoot ? " home-icon" : "");
-                iconWrap.innerHTML = isRoot ? ICONS.home : ICONS.folderSm;
-
-                const nameWrap = document.createElement("div");
-                nameWrap.className = "move-name-wrap";
-                const parentHint = depth > 1 ? parts.slice(0, -1).join(" / ") : (isRoot ? "Root directory" : "Home");
-                nameWrap.innerHTML = `<div class="move-name"></div><div class="move-subpath"></div>`;
-                nameWrap.querySelector(".move-name").innerText = (depth > 1 && !q ? "↳ " : "") + displayName;
-                nameWrap.querySelector(".move-subpath").innerText = parentHint;
-
-                left.append(iconWrap, nameWrap);
-                row.appendChild(left);
-
-                if (isCurrent) {
-                    const badge = document.createElement("span");
-                    badge.className = "current-badge";
-                    badge.innerText = "Current";
-                    row.appendChild(badge);
+            appendCrumb("Home", () => navigateMovePath("/"));
+            let acc = "/";
+            for (let i = 0; i < parts.length; i++) {
+                appendSep();
+                acc += parts[i] + "/";
+                if (i === parts.length - 1) {
+                    appendCurrent(parts[i]);
                 } else {
-                    row.onclick = () => executeBatchMove(fp);
+                    const target = acc;
+                    appendCrumb(parts[i], () => navigateMovePath(target));
+                }
+            }
+            disp.scrollLeft = disp.scrollWidth;
+        }
+
+        function createMoveFolderCard(folderItem, searchTokens, isSearchMode) {
+            const card = document.createElement("div");
+            card.className = "item-card" + (isSearchMode ? " move-search-card" : "");
+
+            const left = document.createElement("div");
+            left.className = "item-left";
+
+            const thumb = document.createElement("div");
+            if (folderItem._isRootHome) {
+                thumb.className = "thumb-box";
+                thumb.style.background = "var(--primary-soft)";
+                thumb.style.color = "var(--primary)";
+                thumb.innerHTML = ICONS.home;
+            } else {
+                thumb.className = "thumb-box folder-bg";
+                thumb.innerHTML = ICONS.folder;
+                if (folderItem.isStarred) {
+                    const starBadge = document.createElement("div");
+                    starBadge.className = "star-badge";
+                    starBadge.innerText = "★";
+                    thumb.appendChild(starBadge);
+                }
+            }
+
+            const info = document.createElement("div");
+            info.className = "item-info";
+            info.innerHTML = `<div class="item-name"></div><div class="item-sub"></div>`;
+            setHighlightedName(info.querySelector(".item-name"), folderItem.name || "Untitled", searchTokens);
+
+            if (isSearchMode) {
+                const parentLoc = folderItem._isRootHome
+                    ? "Root directory"
+                    : ((folderItem.path || "/") === "/" ? "Home" : "Home" + folderItem.path.replace(/\/$/, ""));
+                info.querySelector(".item-sub").innerText = parentLoc;
+            } else {
+                info.querySelector(".item-sub").innerText = "Folder";
+            }
+
+            left.append(thumb, info);
+            card.appendChild(left);
+
+            const targetPath = folderItem._isRootHome
+                ? "/"
+                : ((folderItem.path || "/") + folderItem.name + "/");
+            card.onclick = () => navigateMovePath(targetPath);
+            return card;
+        }
+
+        function populateMoveCachedThumb(thumb, item) {
+            const isVideo = isVideoFile(item.name);
+            thumb.className = "thumb-box" + (isVideo ? " is-video" : "");
+            const allowFullFallback = !item.isChunked && isImageFile(item.name) && (!item.size || Number(item.size) <= GRID_IMAGE_FALLBACK_MAX_BYTES);
+            const thumbId = item.thumbFileId || (allowFullFallback ? item.fileId : "");
+
+            if (isVideo) {
+                const playBadge = document.createElement("div");
+                playBadge.className = "video-play-badge";
+                playBadge.innerHTML = ICONS.playOverlay;
+                thumb.appendChild(playBadge);
+                thumb.classList.add("video-fallback");
+            } else {
+                thumb.innerHTML = getDefaultFileSvg(item.name);
+            }
+
+            if (!thumbId || (isVideo && blackThumbIds.has(thumbId))) return;
+
+            const memUrl = getMemoryThumbUrl(thumbId);
+            if (memUrl) {
+                const img = document.createElement("img");
+                img.decoding = "async";
+                img.alt = "";
+                attachThumbImage(thumb, img, thumbId, false);
+                img.src = memUrl;
+                return;
+            }
+
+            // Cached-only lookup from IndexedDB (never fetches from network/Worker inside Move picker)
+            getCachedThumbUrl(thumbId).then(cachedUrl => {
+                if (!cachedUrl || !thumb.isConnected) return;
+                const img = document.createElement("img");
+                img.decoding = "async";
+                img.alt = "";
+                attachThumbImage(thumb, img, thumbId, true);
+                img.src = cachedUrl;
+            }).catch(() => {});
+        }
+
+        function createMoveDimFileCard(item) {
+            const card = document.createElement("div");
+            card.className = "item-card move-file-dim";
+
+            const left = document.createElement("div");
+            left.className = "item-left";
+
+            const thumb = document.createElement("div");
+            populateMoveCachedThumb(thumb, item);
+
+            const info = document.createElement("div");
+            info.className = "item-info";
+            const ext = (item.name && item.name.includes(".")) ? item.name.split(".").pop().toUpperCase() : "File";
+            const sizeLabel = item.size ? ` • ${formatBytes(item.size)}` : "";
+            info.innerHTML = `<div class="item-name"></div><div class="item-sub"></div>`;
+            info.querySelector(".item-name").innerText = item.name || "Untitled";
+            info.querySelector(".item-sub").innerText = ext + sizeLabel;
+
+            left.append(thumb, info);
+            card.appendChild(left);
+            return card;
+        }
+
+        function appendNextMoveFileBatch(batchSize = RENDER_BATCH_SIZE) {
+            const container = document.getElementById("moveGridContainer");
+            if (!container) return;
+            if (moveScrollSentinelEl) {
+                moveScrollSentinelObserver.unobserve(moveScrollSentinelEl);
+                moveScrollSentinelEl.remove();
+                moveScrollSentinelEl = null;
+            }
+            if (moveRenderedFilesCount >= moveRenderFilesList.length) return;
+
+            const end = Math.min(moveRenderedFilesCount + batchSize, moveRenderFilesList.length);
+            const frag = document.createDocumentFragment();
+            for (let i = moveRenderedFilesCount; i < end; i++) {
+                frag.appendChild(createMoveDimFileCard(moveRenderFilesList[i]));
+            }
+            container.appendChild(frag);
+            moveRenderedFilesCount = end;
+
+            if (moveRenderedFilesCount < moveRenderFilesList.length) {
+                moveScrollSentinelEl = document.createElement("div");
+                moveScrollSentinelEl.className = "scroll-sentinel";
+                moveScrollSentinelEl.innerText = `Showing ${moveRenderedFilesCount} of ${moveRenderFilesList.length} files...`;
+                container.appendChild(moveScrollSentinelEl);
+                moveScrollSentinelObserver.observe(moveScrollSentinelEl);
+            }
+        }
+
+        function updateMoveFooterUI() {
+            const infoEl = document.getElementById("moveFooterInfo");
+            const btn = document.getElementById("btnConfirmMove");
+            if (!infoEl || !btn) return;
+
+            const selArr = [...selectedItems];
+            const alreadyAllHere = selArr.length > 0 && selArr.every(it => (it.path || "/") === moveCurrentPath);
+            const invalidDest = isInvalidMoveDestination(moveCurrentPath);
+            const parts = moveCurrentPath.split("/").filter(Boolean);
+            const destName = parts.length > 0 ? parts[parts.length - 1] : "Home";
+
+            if (invalidDest) {
+                btn.disabled = true;
+                infoEl.innerText = "Cannot move a folder into itself";
+            } else if (alreadyAllHere) {
+                btn.disabled = true;
+                infoEl.innerText = `Already in "${destName}"`;
+            } else {
+                btn.disabled = false;
+                infoEl.innerText = `Move ${selArr.length} item${selArr.length === 1 ? "" : "s"} to "${destName}"`;
+            }
+        }
+
+        function renderMoveOverlay() {
+            const container = document.getElementById("moveGridContainer");
+            const backBtn = document.getElementById("moveBackBtn");
+            const inp = document.getElementById("moveSearchInput");
+            if (!container) return;
+
+            container.style.setProperty("--grid-cols", gridCols);
+            container.className = isGrid ? "grid-view" : "list-view";
+
+            const rawQuery = inp ? inp.value.trim() : "";
+            const query = rawQuery.toLowerCase();
+            const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+
+            if (backBtn) {
+                backBtn.innerHTML = (rawQuery || moveCurrentPath !== "/") ? ICONS.backArrow : ICONS.closeLg;
+            }
+
+            moveScrollSentinelObserver.disconnect();
+            moveScrollSentinelEl = null;
+            moveRenderFilesList = [];
+            moveRenderedFilesCount = 0;
+            container.innerHTML = "";
+
+            updateMoveFooterUI();
+
+            if (query) {
+                const allValidFolders = fileHistory.filter(it => {
+                    if (it.type !== "folder") return false;
+                    const fp = (it.path || "/") + it.name + "/";
+                    return !isInvalidMoveDestination(fp);
+                });
+                const searchPool = [{ type: "folder", name: "Home", path: "/", _isRootHome: true }, ...allValidFolders];
+                const matched = rankSearchItems(searchPool, query, tokens);
+                renderMovePathBar(rawQuery, matched.length);
+
+                if (matched.length === 0) {
+                    container.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">No matching folders for "${rawQuery}"</div>`;
+                    return;
                 }
 
-                listEl.appendChild(row);
+                const frag = document.createDocumentFragment();
+                matched.forEach(f => frag.appendChild(createMoveFolderCard(f, tokens, true)));
+                container.appendChild(frag);
+                return;
+            }
+
+            renderMovePathBar("", 0);
+
+            const rawFolders = fileHistory.filter(it => {
+                if (it.type !== "folder" || (it.path || "/") !== moveCurrentPath) return false;
+                const fp = (it.path || "/") + it.name + "/";
+                return !isInvalidMoveDestination(fp);
             });
+            const folders = applySortToList(rawFolders, fileHistory, folderSortMode);
+
+            const rawFiles = fileHistory.filter(it => it.type !== "folder" && (it.path || "/") === moveCurrentPath);
+            const files = applySortToList(rawFiles, fileHistory, fileSortMode);
+
+            if (folders.length === 0 && files.length === 0) {
+                container.innerHTML = `<div class="empty-msg" style="grid-column:1/-1;">This folder is empty</div>`;
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            folders.forEach(f => frag.appendChild(createMoveFolderCard(f, [], false)));
+            if (folders.length > 0 && files.length > 0) {
+                const lbl = document.createElement("div");
+                lbl.className = "move-section-label";
+                lbl.innerText = `Files in this folder (${files.length})`;
+                frag.appendChild(lbl);
+            }
+            container.appendChild(frag);
+
+            moveRenderFilesList = files;
+            appendNextMoveFileBatch(RENDER_BATCH_SIZE);
+        }
+
+        function confirmMoveHere() {
+            if (!isMoveOverlayOpen || selectedItems.size === 0) return;
+            if (isInvalidMoveDestination(moveCurrentPath)) return;
+            executeBatchMove(moveCurrentPath);
         }
 
         async function executeBatchMove(targetPath) {
-            closeModal("moveModal");
+            const hadMoveState = Boolean(history.state && history.state.view === "move");
+            const wasMulti = isMultiSelect;
             const snap = snapshotState();
             const toMove = [...selectedItems];
             const updates = {};
             let movedCount = 0;
 
             toMove.forEach(item => {
+                if ((item.path || "/") === targetPath) return;
                 if (item.type === "folder") {
                     const oldPrefix = (item.path || "/") + item.name + "/";
                     if (targetPath.startsWith(oldPrefix)) return;
@@ -3428,14 +3953,22 @@
                 }
             });
 
-            exitMultiSelect();
+            closeMoveOverlayInternal();
+            exitMultiSelectInternal();
+            const backSteps = (hadMoveState ? 1 : 0) + (wasMulti ? 1 : 0);
+            if (backSteps > 0) {
+                ignoreNextPopstate++;
+                history.go(-backSteps);
+            }
+
+            if (movedCount === 0) return showStatus("Items are already in this folder.");
+
             showStatus("Moving & syncing...", false);
             renderFiles({ keepScroll: true });
             const ok = await fbPatchChannel(updates);
             if (ok) showStatus(`Moved ${movedCount} item(s).`);
             else restoreSnapshot(snap);
         }
-
         function collectWithNested(itemsToCollect, sourceArr) {
             const set = new Set();
             itemsToCollect.forEach(item => {
@@ -3986,9 +4519,11 @@
         }
 
         function openFolderModal(replaceHistory = false) {
-            if (inTrash) return showStatus("Exit Recycle Bin to create a folder.");
-            if (inStarred) return showStatus("Exit Starred view to create a folder.");
-            if (inRecent) return showStatus("Exit Recent view to create a folder.");
+            if (!folderCreateFromMove) {
+                if (inTrash) return showStatus("Exit Recycle Bin to create a folder.");
+                if (inStarred) return showStatus("Exit Starred view to create a folder.");
+                if (inRecent) return showStatus("Exit Recent view to create a folder.");
+            }
             const inp = document.getElementById("newFolderInput");
             inp.value = "";
             openModal("folderModal", replaceHistory);
@@ -3999,21 +4534,36 @@
             const name = document.getElementById("newFolderInput").value.trim().replace(/\//g, "");
             if (!name) return;
 
+            const fromMove = folderCreateFromMove && isMoveOverlayOpen;
+            const targetParent = fromMove ? moveCurrentPath : currentPath;
+
             const exists = fileHistory.some(
-                it => it.type === "folder" && (it.path || "/") === currentPath && (it.name || "").toLowerCase() === name.toLowerCase()
+                it => it.type === "folder" && (it.path || "/") === targetParent && (it.name || "").toLowerCase() === name.toLowerCase()
             );
             if (exists) return showStatus("A folder with this name already exists.");
 
             closeModal("folderModal");
             const snap = snapshotState();
-            const folderObj = { type: "folder", name, path: currentPath, uploadedAt: Date.now() };
+            const folderObj = { type: "folder", name, path: targetParent, uploadedAt: Date.now() };
             const id = ensureItemId(folderObj);
             fileHistory.push(folderObj);
             showStatus("Creating folder...", false);
-            renderFiles();
+            if (fromMove) {
+                navigateMovePath(targetParent + name + "/");
+                renderFiles({ keepScroll: true });
+            } else {
+                renderFiles();
+            }
             const ok = await fbPatchChannel({ [`files/${id}`]: folderObj });
-            if (ok) showStatus("Folder created.");
-            else restoreSnapshot(snap);
+            if (ok) {
+                showStatus("Folder created.");
+            } else {
+                restoreSnapshot(snap);
+                if (fromMove && isMoveOverlayOpen) {
+                    moveCurrentPath = targetParent;
+                    renderMoveOverlay();
+                }
+            }
         }
 
         // --- Duplicate Upload Handling ---
@@ -4681,7 +5231,6 @@
                             return;
                         } catch (e) {}
                     }
-                    // Avoid saving a useless solid-black JPEG if codec/frames cannot be decoded
                     done(null);
                 };
 
@@ -4721,7 +5270,6 @@
                 };
 
                 video.onseeked = () => {
-                    // Brief paint wait so mobile decoders flush the seeked frame before canvas capture
                     requestAnimationFrame(() => {
                         setTimeout(tryCaptureOrAdvance, 120);
                     });
