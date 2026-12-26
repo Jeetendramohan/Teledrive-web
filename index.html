@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.2</title>
+    <title>TeleCloud Drive v10.8.3</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -121,11 +121,11 @@
         .search-hl { background: var(--warn-soft); color: var(--text); border-radius: 3px; padding: 0 1px; font-weight: 700; }
         [data-theme="dark"] .search-hl { background: rgba(251, 191, 36, 0.28); color: #fde68a; }
 
-        /* Hamburger Side Drawer */
-        .drawer-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.56); backdrop-filter: blur(2px); z-index: 120; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
-        .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-        .side-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 286px; max-width: 82vw; background: var(--surface); border-right: 1px solid var(--border); z-index: 130; display: flex; flex-direction: column; transform: translateX(-105%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 12px 0 32px rgba(0, 0, 0, 0.26); }
-        .side-drawer.open { transform: translateX(0); }
+        /* Hamburger Side Drawer (Lightweight — no idle GPU blur) */
+        .drawer-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.54); z-index: 120; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s ease, visibility 0.2s ease; }
+        .drawer-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+        .side-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 286px; max-width: 82vw; background: var(--surface); border-right: 1px solid var(--border); z-index: 130; display: flex; flex-direction: column; transform: translateX(-105%); visibility: hidden; transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease; box-shadow: 12px 0 32px rgba(0, 0, 0, 0.26); }
+        .side-drawer.open { transform: translateX(0); visibility: visible; }
 
         .drawer-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .drawer-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -140,6 +140,7 @@
         .drawer-item:hover { background: var(--surface-2); }
         .drawer-item:active { transform: scale(0.98); }
         .drawer-item.active { background: var(--primary-soft); color: var(--primary); }
+        .drawer-item.recent-active { background: var(--primary-soft); color: var(--primary); }
         .drawer-item.star-active { background: var(--warn-soft); color: var(--warn); }
         .drawer-item.trash-active { background: var(--danger-soft); color: var(--danger); }
         .drawer-divider { height: 1px; background: var(--border); margin: 8px 10px; }
@@ -246,9 +247,12 @@
         .thumb-box { width: 46px; height: 46px; border-radius: 10px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; position: relative; }
         .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
         .thumb-box.folder-bg { background: var(--folder-bg); color: var(--folder-color); }
+        .thumb-box.is-video.video-fallback { background: linear-gradient(135deg, #1e293b 0%, #0f172a 55%, #1e1b4b 100%); }
 
-        .video-play-badge { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: rgba(15, 23, 42, 0.72); color: #ffffff; align-items: center; justify-content: center; pointer-events: none; z-index: 2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); backdrop-filter: blur(2px); }
-        .thumb-box.is-video.has-thumb .video-play-badge { display: flex; }
+        .video-play-badge { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: rgba(15, 23, 42, 0.72); color: #ffffff; align-items: center; justify-content: center; pointer-events: none; z-index: 2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+        .thumb-box.is-video.has-thumb .video-play-badge,
+        .thumb-box.is-video.video-fallback .video-play-badge { display: flex; }
+        .thumb-box.is-video.video-fallback .video-play-badge { background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.25); }
         .grid-view .video-play-badge { width: 34px; height: 34px; }
 
         .star-badge { position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: 50%; background: rgba(15, 23, 42, 0.72); color: #fbbf24; display: flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; pointer-events: none; z-index: 2; }
@@ -290,15 +294,15 @@
         .fab-dot.paused { background: #fb923c; }
         @keyframes pulseAnim { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
 
-        /* Google Drive-Style Bottom-Right Floating + Speed-Dial FAB */
-        .fab-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.58); backdrop-filter: blur(2px); z-index: 80; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
-        .fab-backdrop.open { opacity: 1; pointer-events: auto; }
+        /* Google Drive-Style Bottom-Right Floating + Speed-Dial FAB (Lightweight — no idle GPU blur) */
+        .fab-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.56); z-index: 80; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.18s ease, visibility 0.18s ease; }
+        .fab-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
 
         .create-fab-wrap { position: fixed; bottom: 20px; right: 18px; z-index: 90; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
         .create-fab-wrap.hidden { display: none; }
 
-        .fab-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; transform: translateY(14px) scale(0.95); pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
-        .create-fab-wrap.open .fab-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .fab-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; visibility: hidden; transform: translateY(14px) scale(0.95); pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease; }
+        .create-fab-wrap.open .fab-menu { opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto; }
 
         .fab-action-pill { border: none; border-radius: 99px; height: 48px; padding: 0 20px; background: var(--primary); color: #ffffff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 8px 22px rgba(2, 132, 199, 0.38); transition: transform 0.15s; white-space: nowrap; }
         [data-theme="dark"] .fab-action-pill { color: #0b1120; }
@@ -523,7 +527,7 @@
                 </div>
                 <div class="drawer-title-wrap">
                     <div class="drawer-title">TeleCloud</div>
-                    <span class="drawer-version">v10.8.2</span>
+                    <span class="drawer-version">v10.8.3</span>
                 </div>
             </div>
             <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
@@ -533,6 +537,10 @@
             <button type="button" class="drawer-item active" id="navHome" onclick="openHomeFromDrawer()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 <span>Home</span>
+            </button>
+            <button type="button" class="drawer-item" id="btnRecent" onclick="openRecentFromDrawer()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>Recent</span>
             </button>
             <button type="button" class="drawer-item" id="btnStarred" onclick="openStarredFromDrawer()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -925,6 +933,7 @@
         let currentPath = "/";
         let inTrash = false;
         let inStarred = false;
+        let inRecent = false;
         let isGlobalSearch = false;
         let activeTypeFilter = "all";
         let activeSearchQuery = "";
@@ -1010,6 +1019,7 @@
         }
 
         function isDesktop() { return window.innerWidth >= 768; }
+        function getMaxMemoryThumbs() { return isDesktop() ? 120 : 50; }
         function getSavedGridCols() {
             if (isDesktop()) return Math.min(8, Math.max(2, parseInt(localStorage.getItem("td_grid_cols_pc")) || 6));
             return Math.min(5, Math.max(2, parseInt(localStorage.getItem("td_grid_cols_mob")) || 3));
@@ -1046,9 +1056,26 @@
 
         const urlCache = JSON.parse(sessionStorage.getItem("td_url_cache") || "{}");
         const thumbObjectUrls = new Map();
+        const blackThumbIds = new Set();
+
+        function getMemoryThumbUrl(thumbId) {
+            if (!thumbId || !thumbObjectUrls.has(thumbId)) return null;
+            const url = thumbObjectUrls.get(thumbId);
+            // Refresh LRU order so actively viewed thumbnails stay in memory
+            thumbObjectUrls.delete(thumbId);
+            thumbObjectUrls.set(thumbId, url);
+            return url;
+        }
 
         function setThumbObjectUrl(thumbId, objUrl) {
-            if (thumbObjectUrls.size >= 120) {
+            if (!thumbId || !objUrl) return;
+            if (thumbObjectUrls.has(thumbId)) {
+                const prev = thumbObjectUrls.get(thumbId);
+                if (prev && prev !== objUrl) { try { URL.revokeObjectURL(prev); } catch (e) {} }
+                thumbObjectUrls.delete(thumbId);
+            }
+            const maxCap = getMaxMemoryThumbs();
+            while (thumbObjectUrls.size >= maxCap) {
                 const oldestKey = thumbObjectUrls.keys().next().value;
                 const oldestUrl = thumbObjectUrls.get(oldestKey);
                 if (oldestUrl) { try { URL.revokeObjectURL(oldestUrl); } catch (e) {} }
@@ -1121,9 +1148,11 @@
         // --- Drawer, Settings Modal & Floating + Speed-Dial FAB Controls ---
         function updateDrawerActiveState() {
             const navHome = document.getElementById("navHome");
+            const btnRec = document.getElementById("btnRecent");
             const btnStar = document.getElementById("btnStarred");
             const btnTr = document.getElementById("btnTrash");
-            if (navHome) navHome.classList.toggle("active", !inTrash && !inStarred);
+            if (navHome) navHome.classList.toggle("active", !inTrash && !inStarred && !inRecent);
+            if (btnRec) btnRec.classList.toggle("recent-active", inRecent);
             if (btnStar) btnStar.classList.toggle("star-active", inStarred);
             if (btnTr) btnTr.classList.toggle("trash-active", inTrash);
         }
@@ -1132,7 +1161,7 @@
             const wrap = document.getElementById("createFabWrap");
             if (!wrap) return;
             const workspaceVisible = document.getElementById("workspace").style.display !== "none";
-            const shouldShow = workspaceVisible && !inTrash && !inStarred && !isMultiSelect;
+            const shouldShow = workspaceVisible && !inTrash && !inStarred && !inRecent && !isMultiSelect;
             if (!shouldShow && isFabOpen) closeFabMenuInternal();
             wrap.classList.toggle("hidden", !shouldShow);
         }
@@ -1167,7 +1196,7 @@
         function openHomeFromDrawer() {
             const wasDrawer = isDrawerOpen;
             closeDrawerInternal();
-            if (!inTrash && !inStarred && currentPath === "/") {
+            if (!inTrash && !inStarred && !inRecent && currentPath === "/") {
                 if (wasDrawer && history.state && history.state.view === "drawer") {
                     ignoreNextPopstate++;
                     history.back();
@@ -1186,6 +1215,7 @@
             if (isMultiSelect) exitMultiSelectInternal();
             inTrash = false;
             inStarred = false;
+            inRecent = false;
             if (isGlobalSearch) {
                 isGlobalSearch = false;
                 updateGlobalSearchUI();
@@ -1197,6 +1227,19 @@
             resetTypeFilterSilent();
             renderFiles();
             requestAnimationFrame(() => window.scrollTo(0, 0));
+        }
+
+        function openRecentFromDrawer() {
+            const wasDrawer = isDrawerOpen;
+            closeDrawerInternal();
+            if (inRecent) {
+                if (wasDrawer && history.state && history.state.view === "drawer") {
+                    ignoreNextPopstate++;
+                    history.back();
+                }
+                return;
+            }
+            toggleRecent(true);
         }
 
         function openStarredFromDrawer() {
@@ -1271,9 +1314,22 @@
             else openFabMenu();
         }
 
+        function cleanupStaleFabHistoryAfterPicker() {
+            if (!isFabOpen && openModalStack.length === 0 && history.state && history.state.view === "fab") {
+                ignoreNextPopstate++;
+                history.back();
+            }
+        }
+
         function triggerUploadFromFab() {
-            closeFabMenu();
-            document.getElementById("fileInput").click();
+            // Avoid calling history.back() right before fileInput.click() to prevent mobile picker reload clashes
+            closeFabMenuInternal();
+            const fileInput = document.getElementById("fileInput");
+            const onFocusBack = () => {
+                setTimeout(cleanupStaleFabHistoryAfterPicker, 450);
+            };
+            window.addEventListener("focus", onFocusBack, { once: true });
+            fileInput.click();
         }
 
         function triggerNewFolderFromFab() {
@@ -1402,6 +1458,7 @@
                 });
                 thumbObjectUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
                 thumbObjectUrls.clear();
+                blackThumbIds.clear();
                 closeModal("storageModal");
                 showStatus("Thumbnail cache cleared.");
             } catch (e) {
@@ -1411,7 +1468,8 @@
 
         async function getCachedThumbUrl(thumbId) {
             if (!thumbId) return null;
-            if (thumbObjectUrls.has(thumbId)) return thumbObjectUrls.get(thumbId);
+            const memUrl = getMemoryThumbUrl(thumbId);
+            if (memUrl) return memUrl;
             try {
                 const db = await openThumbDB();
                 const blob = await new Promise((resolve) => {
@@ -1633,6 +1691,17 @@
             }
             if (inStarred) {
                 inStarred = false;
+                document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
+                const saved = scrollPositions[currentPath];
+                const savedCount = (typeof saved === "object" && saved !== null) ? (saved.count || 0) : 0;
+                renderFiles({ minCount: savedCount });
+                restoreScrollForPath(currentPath);
+                return;
+            }
+            if (inRecent) {
+                inRecent = false;
                 document.getElementById("searchInput").value = "";
                 updateSearchClearUI();
                 resetTypeFilterSilent();
@@ -1900,7 +1969,47 @@
             }
         }
 
-        function attachThumbImage(el, img) {
+        // --- Smart Black-Frame & Video Thumbnail Display Helpers ---
+        function isCanvasMostlyBlack(canvas) {
+            try {
+                const w = canvas.width;
+                const h = canvas.height;
+                if (!w || !h) return true;
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                if (!ctx) return false;
+                const data = ctx.getImageData(0, 0, w, h).data;
+                const step = Math.max(1, Math.floor((w * h) / 400));
+                let samples = 0, lumaSum = 0, brightCount = 0;
+                for (let i = 0; i < data.length; i += step * 4) {
+                    const luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                    lumaSum += luma;
+                    if (luma > 22) brightCount++;
+                    samples++;
+                }
+                if (samples === 0) return true;
+                return (lumaSum / samples) < 12 && (brightCount / samples) < 0.03;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function isImageMostlyBlack(img) {
+            try {
+                if (!img || !img.naturalWidth || !img.naturalHeight) return false;
+                const c = document.createElement("canvas");
+                c.width = 24;
+                c.height = 24;
+                const ctx = c.getContext("2d", { willReadFrequently: true });
+                if (!ctx) return false;
+                ctx.drawImage(img, 0, 0, 24, 24);
+                return isCanvasMostlyBlack(c);
+            } catch (e) {
+                // Safe fallback for cross-origin images in Custom Login
+                return false;
+            }
+        }
+
+        function applyVideoFallback(el) {
             if (!el || !el.isConnected) return;
             Array.from(el.childNodes).forEach(node => {
                 if (node.nodeType === 1 && (node.classList.contains("video-play-badge") || node.classList.contains("star-badge"))) {
@@ -1908,26 +2017,91 @@
                 }
                 node.remove();
             });
-            el.prepend(img);
-            el.classList.add("has-thumb");
+            el.classList.remove("has-thumb");
+            el.classList.add("video-fallback");
+            el.dataset.thumbLoaded = "1";
         }
 
+        function attachThumbImage(el, img, fid) {
+            if (!el || !el.isConnected) return;
+            const isVid = el.classList.contains("is-video");
+            const finalize = () => {
+                if (!el.isConnected) return;
+                if (isVid && isImageMostlyBlack(img)) {
+                    if (fid) blackThumbIds.add(fid);
+                    applyVideoFallback(el);
+                    return;
+                }
+                Array.from(el.childNodes).forEach(node => {
+                    if (node.nodeType === 1 && (node.classList.contains("video-play-badge") || node.classList.contains("star-badge"))) {
+                        return;
+                    }
+                    node.remove();
+                });
+                el.classList.remove("video-fallback");
+                el.prepend(img);
+                el.classList.add("has-thumb");
+                el.dataset.thumbLoaded = "1";
+            };
+
+            if (img.complete && img.naturalWidth > 0) {
+                finalize();
+            } else {
+                img.onload = finalize;
+                img.onerror = () => {
+                    if (!el.isConnected) return;
+                    // Guard: if a blob URL was evicted from RAM while card scrolled back into view, re-observe cleanly
+                    if (fid && el.dataset.thumbRetry !== "1") {
+                        el.dataset.thumbRetry = "1";
+                        el.dataset.thumbLoaded = "0";
+                        el.dataset.thumbQueued = "0";
+                        thumbObserver.observe(el);
+                        return;
+                    }
+                    if (isVid) applyVideoFallback(el);
+                };
+            }
+        }
+
+        // --- Fast-Scroll Visible-First Smart Thumbnail Queue ---
         const thumbLoadQueue = [];
         let activeThumbLoads = 0;
 
+        function isNearViewport(el) {
+            if (!el || !el.isConnected) return false;
+            const rect = el.getBoundingClientRect();
+            const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+            return rect.bottom >= -320 && rect.top <= vh + 320;
+        }
+
         function enqueueThumbLoad(el, fid, isDedicatedThumb) {
+            if (!el || !el.isConnected) return;
+            if (el.dataset.thumbLoaded === "1" || el.dataset.thumbQueued === "1") return;
+            el.dataset.thumbQueued = "1";
             thumbLoadQueue.push({ el, fid, isDedicatedThumb });
             drainThumbQueue();
         }
 
         function drainThumbQueue() {
             while (activeThumbLoads < MAX_THUMB_CONCURRENCY && thumbLoadQueue.length > 0) {
-                const job = thumbLoadQueue.shift();
-                if (!job.el || !job.el.isConnected) continue;
+                // Visible-first (LIFO): prioritize the most recently scrolled-into-view items
+                const job = thumbLoadQueue.pop();
+                if (!job || !job.el || !job.el.isConnected || job.el.dataset.thumbLoaded === "1") continue;
+
+                // If user scrolled far past this card, skip network fetch and re-observe for when they scroll back
+                if (!isNearViewport(job.el)) {
+                    job.el.dataset.thumbQueued = "0";
+                    thumbObserver.observe(job.el);
+                    continue;
+                }
+
                 activeThumbLoads++;
                 loadThumbnailNetworkIntoElement(job.el, job.fid, job.isDedicatedThumb)
                     .catch(() => {})
                     .finally(() => {
+                        if (job.el && job.el.dataset.thumbLoaded !== "1") {
+                            job.el.dataset.thumbQueued = "0";
+                        }
                         activeThumbLoads = Math.max(0, activeThumbLoads - 1);
                         drainThumbQueue();
                     });
@@ -1939,6 +2113,7 @@
                 if (!entry.isIntersecting) return;
                 const el = entry.target;
                 thumbObserver.unobserve(el);
+                if (el.dataset.thumbLoaded === "1") return;
                 const fid = el.dataset.thumbId;
                 const isDedicatedThumb = el.dataset.isThumb === "1";
                 if (!fid) return;
@@ -1947,21 +2122,30 @@
         }, { rootMargin: "240px" });
 
         async function loadThumbnailIntoElement(el, fid, isDedicatedThumb) {
+            if (!el || !el.isConnected || el.dataset.thumbLoaded === "1") return;
+            if (el.classList.contains("is-video") && blackThumbIds.has(fid)) {
+                applyVideoFallback(el);
+                return;
+            }
             const cachedUrl = await getCachedThumbUrl(fid);
             if (cachedUrl) {
                 if (!el.isConnected) return;
                 const img = document.createElement("img");
                 img.decoding = "async";
-                img.src = cachedUrl;
                 img.alt = "";
-                attachThumbImage(el, img);
+                attachThumbImage(el, img, fid);
+                img.src = cachedUrl;
+                return;
+            }
+            if (!isNearViewport(el)) {
+                thumbObserver.observe(el);
                 return;
             }
             enqueueThumbLoad(el, fid, isDedicatedThumb);
         }
 
         async function loadThumbnailNetworkIntoElement(el, fid, isDedicatedThumb) {
-            if (!el.isConnected) return;
+            if (!el || !el.isConnected) return;
             if (isPrivateMode()) {
                 if (isDedicatedThumb) {
                     try {
@@ -1974,9 +2158,9 @@
                             if (!el.isConnected) return;
                             const img = document.createElement("img");
                             img.decoding = "async";
-                            img.src = objUrl;
                             img.alt = "";
-                            attachThumbImage(el, img);
+                            attachThumbImage(el, img, fid);
+                            img.src = objUrl;
                             return;
                         }
                     } catch (e) {}
@@ -1988,10 +2172,13 @@
                     img.decoding = "async";
                     img.alt = "";
                     img.onload = () => {
-                        attachThumbImage(el, img);
+                        attachThumbImage(el, img, fid);
                         resolve();
                     };
-                    img.onerror = () => resolve();
+                    img.onerror = () => {
+                        if (el.isConnected && el.classList.contains("is-video")) applyVideoFallback(el);
+                        resolve();
+                    };
                     img.src = buildPrivateFileUrl(fid, "thumb.jpg", false);
                 });
                 return;
@@ -2009,9 +2196,9 @@
                         if (!el.isConnected) return;
                         const img = document.createElement("img");
                         img.decoding = "async";
-                        img.src = objUrl;
                         img.alt = "";
-                        attachThumbImage(el, img);
+                        attachThumbImage(el, img, fid);
+                        img.src = objUrl;
                         return;
                     }
                 } catch (e) {}
@@ -2021,10 +2208,13 @@
                 img.decoding = "async";
                 img.alt = "";
                 img.onload = () => {
-                    attachThumbImage(el, img);
+                    attachThumbImage(el, img, fid);
                     resolve();
                 };
-                img.onerror = () => resolve();
+                img.onerror = () => {
+                    if (el.isConnected && el.classList.contains("is-video")) applyVideoFallback(el);
+                    resolve();
+                };
                 img.src = tgUrl;
             });
         }
@@ -2138,7 +2328,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.8.2 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8.3 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -2331,9 +2521,9 @@
             return list;
         }
 
-        // --- Dynamic Priority Search, Global Toggle, Per-Folder Filters & Starred ---
+        // --- Dynamic Priority Search, Global Toggle, Per-Folder Filters, Recent & Starred ---
         function isActiveGlobalSearch(query = activeSearchQuery) {
-            return isGlobalSearch && !inTrash && !inStarred && Boolean(query);
+            return isGlobalSearch && !inTrash && !inStarred && !inRecent && Boolean(query);
         }
 
         function updateSearchClearUI() {
@@ -2381,6 +2571,7 @@
             if (isGlobalSearch) {
                 if (inTrash) inTrash = false;
                 if (inStarred) inStarred = false;
+                if (inRecent) inRecent = false;
                 updateDrawerActiveState();
                 updateCreateFabVisibility();
                 if (hasQuery) {
@@ -2529,21 +2720,47 @@
             return `No ${typeText} in ${scopeLabel}`;
         }
 
+        function toggleRecent(replaceHistory = false) {
+            if (isMultiSelect) exitMultiSelect();
+            if (!inRecent) {
+                const wasSpecial = inTrash || inStarred;
+                if (!wasSpecial) {
+                    scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
+                }
+                inTrash = false;
+                inStarred = false;
+                if (isGlobalSearch) {
+                    isGlobalSearch = false;
+                    updateGlobalSearchUI();
+                }
+                inRecent = true;
+                if (wasSpecial || replaceHistory) history.replaceState({ view: "recent" }, "");
+                else history.pushState({ view: "recent" }, "");
+                document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
+                renderFiles();
+                requestAnimationFrame(() => window.scrollTo(0, 0));
+            } else {
+                history.back();
+            }
+        }
+
         function toggleStarred(replaceHistory = false) {
             if (isMultiSelect) exitMultiSelect();
             if (!inStarred) {
-                const wasInTrash = inTrash;
-                if (inTrash) {
-                    inTrash = false;
-                } else {
+                const wasSpecial = inTrash || inRecent;
+                if (!wasSpecial) {
                     scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
                 }
+                inTrash = false;
+                inRecent = false;
                 if (isGlobalSearch) {
                     isGlobalSearch = false;
                     updateGlobalSearchUI();
                 }
                 inStarred = true;
-                if (wasInTrash || replaceHistory) history.replaceState({ view: "starred" }, "");
+                if (wasSpecial || replaceHistory) history.replaceState({ view: "starred" }, "");
                 else history.pushState({ view: "starred" }, "");
                 document.getElementById("searchInput").value = "";
                 updateSearchClearUI();
@@ -2740,18 +2957,18 @@
         function toggleTrash(replaceHistory = false) {
             if (isMultiSelect) exitMultiSelect();
             if (!inTrash) {
-                const wasInStarred = inStarred;
-                if (inStarred) {
-                    inStarred = false;
-                } else {
+                const wasSpecial = inStarred || inRecent;
+                if (!wasSpecial) {
                     scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
                 }
+                inStarred = false;
+                inRecent = false;
                 if (isGlobalSearch) {
                     isGlobalSearch = false;
                     updateGlobalSearchUI();
                 }
                 inTrash = true;
-                if (wasInStarred || replaceHistory) history.replaceState({ view: "trash" }, "");
+                if (wasSpecial || replaceHistory) history.replaceState({ view: "trash" }, "");
                 else history.pushState({ view: "trash" }, "");
                 document.getElementById("searchInput").value = "";
                 updateSearchClearUI();
@@ -2764,13 +2981,14 @@
         }
 
         function goBack() {
-            if (inTrash || inStarred || currentPath !== "/") history.back();
+            if (inTrash || inStarred || inRecent || currentPath !== "/") history.back();
         }
 
         function navigateToPath(targetPath) {
             if (isMultiSelect) exitMultiSelect();
             inTrash = false;
             inStarred = false;
+            inRecent = false;
             if (isGlobalSearch) {
                 isGlobalSearch = false;
                 updateGlobalSearchUI();
@@ -2791,7 +3009,7 @@
             const pathDisplay = document.getElementById("pathDisplay");
             if (!pathBar || !pathDisplay) return;
 
-            const isCleanRootHome = !inTrash && !inStarred && !activeGlobal && currentPath === "/" && !rawQuery && activeTypeFilter === "all";
+            const isCleanRootHome = !inTrash && !inStarred && !inRecent && !activeGlobal && currentPath === "/" && !rawQuery && activeTypeFilter === "all";
             pathBar.classList.toggle("hidden", isCleanRootHome);
             if (isCleanRootHome) return;
 
@@ -2823,6 +3041,13 @@
                 appendCrumb("Home", () => navigateToPath("/"));
                 appendSep();
                 appendCurrent(rawQuery ? `Recycle Bin: "${rawQuery}" (${countLabel})${filterTag}` : `Recycle Bin${filterTag}`);
+                return;
+            }
+
+            if (inRecent) {
+                appendCrumb("Home", () => navigateToPath("/"));
+                appendSep();
+                appendCurrent(rawQuery ? `Recent: "${rawQuery}" (${countLabel})${filterTag}` : `Recent Uploads${filterTag}`);
                 return;
             }
 
@@ -3128,7 +3353,7 @@
                 const parts = fp.split("/").filter(Boolean);
                 const depth = parts.length;
                 const displayName = isRoot ? "Home" : parts[parts.length - 1];
-                const isCurrent = !activeGlobal && !inStarred && fp === currentPath;
+                const isCurrent = !activeGlobal && !inStarred && !inRecent && fp === currentPath;
 
                 const isInvalidSelf = [...selectedItems].some(
                     item => item.type === "folder" && fp.startsWith((item.path || "/") + item.name + "/")
@@ -3313,6 +3538,18 @@
             }
         }
 
+        async function cleanupCancelledChunks(chunksToClean) {
+            if (!Array.isArray(chunksToClean) || chunksToClean.length === 0) return;
+            const validIds = chunksToClean.map(c => c && c.msgId).filter(Boolean);
+            if (validIds.length === 0) return;
+            showStatus(`Cleaning up ${validIds.length} cancelled part(s) from Telegram...`, false);
+            for (let i = 0; i < validIds.length; i++) {
+                await deleteTelegramMessageSafe(validIds[i]);
+                if (i < validIds.length - 1) await new Promise(r => setTimeout(r, 250));
+            }
+            showStatus(`Cleaned up ${validIds.length} cancelled upload part(s).`);
+        }
+
         function confirmBatchPermanentDelete() {
             const count = selectedItems.size;
             if (count === 0) return;
@@ -3386,6 +3623,63 @@
             };
         }
 
+        // --- Shared Thumbnail Builder (Normal Drive + Recycle Bin) ---
+        function populateCardThumb(thumb, item, includeStarBadge = true) {
+            const isFolder = item.type === "folder";
+            const isVideo = !isFolder && isVideoFile(item.name);
+            thumb.className = "thumb-box" + (isFolder ? " folder-bg" : "") + (isVideo ? " is-video" : "");
+
+            if (!isFolder) {
+                const hasDedicatedThumb = Boolean(item.thumbFileId);
+                const allowFullFallback = !item.isChunked && isImageFile(item.name) && (!item.size || Number(item.size) <= GRID_IMAGE_FALLBACK_MAX_BYTES);
+                const thumbId = item.thumbFileId || (allowFullFallback ? item.fileId : "");
+
+                if (isVideo) {
+                    const playBadge = document.createElement("div");
+                    playBadge.className = "video-play-badge";
+                    playBadge.innerHTML = ICONS.playOverlay;
+                    thumb.appendChild(playBadge);
+                }
+
+                if (isVideo && (!thumbId || blackThumbIds.has(thumbId))) {
+                    thumb.classList.add("video-fallback");
+                    thumb.dataset.thumbLoaded = "1";
+                } else if (thumbId && thumbObjectUrls.has(thumbId)) {
+                    const cachedUrl = getMemoryThumbUrl(thumbId);
+                    const img = document.createElement("img");
+                    img.decoding = "async";
+                    img.alt = "";
+                    thumb.dataset.thumbId = thumbId;
+                    thumb.dataset.isThumb = hasDedicatedThumb ? "1" : "0";
+                    if (isVideo) thumb.classList.add("video-fallback");
+                    attachThumbImage(thumb, img, thumbId);
+                    img.src = cachedUrl;
+                } else {
+                    if (isVideo) {
+                        thumb.classList.add("video-fallback");
+                    } else {
+                        thumb.innerHTML = getDefaultFileSvg(item.name);
+                    }
+                    if (thumbId) {
+                        thumb.dataset.thumbId = thumbId;
+                        thumb.dataset.isThumb = hasDedicatedThumb ? "1" : "0";
+                        thumb.dataset.thumbQueued = "0";
+                        thumb.dataset.thumbLoaded = "0";
+                        thumbObserver.observe(thumb);
+                    }
+                }
+            } else {
+                thumb.innerHTML = ICONS.folder;
+            }
+
+            if (includeStarBadge && item.isStarred) {
+                const starBadge = document.createElement("div");
+                starBadge.className = "star-badge";
+                starBadge.innerText = "★";
+                thumb.appendChild(starBadge);
+            }
+        }
+
         // --- Incremental Infinite Scroll Renderer ---
         let activeRenderList = [];
         let activeRenderIsTrash = false;
@@ -3416,13 +3710,14 @@
             left.className = "item-left";
 
             const thumb = document.createElement("div");
-            thumb.className = "thumb-box" + (item.type === "folder" ? " folder-bg" : "");
-            thumb.innerHTML = item.type === "folder" ? ICONS.folder : getDefaultFileSvg(item.name);
+            populateCardThumb(thumb, item, false);
 
             const info = document.createElement("div");
             info.className = "item-info";
-            info.innerHTML = `<div class="item-name"></div><div class="item-sub">In Recycle Bin</div>`;
+            const sizeLabel = item.size ? ` • ${formatBytes(item.size)}` : "";
+            info.innerHTML = `<div class="item-name"></div><div class="item-sub"></div>`;
             setHighlightedName(info.querySelector(".item-name"), item.name || "Untitled", activeSearchTokens);
+            info.querySelector(".item-sub").innerText = "In Recycle Bin" + sizeLabel;
 
             left.append(thumb, info);
 
@@ -3452,7 +3747,6 @@
 
         function createNormalCard(item) {
             const isFolder = item.type === "folder";
-            const isVideo = !isFolder && isVideoFile(item.name);
             const isSelected = selectedItems.has(item);
             const card = document.createElement("div");
             card._item = item;
@@ -3476,49 +3770,13 @@
             left.className = "item-left";
 
             const thumb = document.createElement("div");
-            thumb.className = "thumb-box" + (isFolder ? " folder-bg" : "") + (isVideo ? " is-video" : "");
-
-            if (!isFolder) {
-                const hasDedicatedThumb = Boolean(item.thumbFileId);
-                const allowFullFallback = !item.isChunked && isImageFile(item.name) && (!item.size || Number(item.size) <= GRID_IMAGE_FALLBACK_MAX_BYTES);
-                const thumbId = item.thumbFileId || (allowFullFallback ? item.fileId : "");
-                if (thumbId && thumbObjectUrls.has(thumbId)) {
-                    const img = document.createElement("img");
-                    img.decoding = "async";
-                    img.src = thumbObjectUrls.get(thumbId);
-                    img.alt = "";
-                    thumb.appendChild(img);
-                    thumb.classList.add("has-thumb");
-                } else {
-                    thumb.innerHTML = getDefaultFileSvg(item.name);
-                    if (thumbId) {
-                        thumb.dataset.thumbId = thumbId;
-                        thumb.dataset.isThumb = hasDedicatedThumb ? "1" : "0";
-                        thumbObserver.observe(thumb);
-                    }
-                }
-                if (isVideo) {
-                    const playBadge = document.createElement("div");
-                    playBadge.className = "video-play-badge";
-                    playBadge.innerHTML = ICONS.playOverlay;
-                    thumb.appendChild(playBadge);
-                }
-            } else {
-                thumb.innerHTML = ICONS.folder;
-            }
-
-            if (item.isStarred) {
-                const starBadge = document.createElement("div");
-                starBadge.className = "star-badge";
-                starBadge.innerText = "★";
-                thumb.appendChild(starBadge);
-            }
+            populateCardThumb(thumb, item, true);
 
             const info = document.createElement("div");
             info.className = "item-info";
             const ext = (!isFolder && item.name && item.name.includes(".")) ? item.name.split(".").pop().toUpperCase() : (isFolder ? "Folder" : "File");
             const sizeLabel = item.size ? ` • ${formatBytes(item.size)}` : "";
-            const locHint = (isActiveGlobalSearch() || inStarred) ? ` • ${(item.path || "/") === "/" ? "Home" : item.path}` : "";
+            const locHint = (isActiveGlobalSearch() || inStarred || inRecent) ? ` • ${(item.path || "/") === "/" ? "Home" : item.path}` : "";
             info.innerHTML = `<div class="item-name"></div><div class="item-sub"></div>`;
             setHighlightedName(info.querySelector(".item-name"), item.name || "Untitled", activeSearchTokens);
             info.querySelector(".item-sub").innerText = ext + sizeLabel + locHint;
@@ -3596,6 +3854,7 @@
             const filterTag = activeTypeFilter !== "all" ? ` • ${activeTypeFilter.toUpperCase()}` : "";
 
             thumbLoadQueue.length = 0;
+            thumbObserver.disconnect();
             scrollSentinelObserver.disconnect();
             scrollSentinelEl = null;
             renderedCount = 0;
@@ -3630,7 +3889,9 @@
 
             const activeGlobal = isActiveGlobalSearch(query);
             let sourcePool;
-            if (inStarred) {
+            if (inRecent) {
+                sourcePool = fileHistory.filter(i => i.type !== "folder");
+            } else if (inStarred) {
                 sourcePool = fileHistory.filter(i => Boolean(i.isStarred));
             } else if (activeGlobal) {
                 sourcePool = fileHistory;
@@ -3638,7 +3899,7 @@
                 sourcePool = fileHistory.filter(i => (i.path || "/") === currentPath);
             }
 
-            const rawFolders = activeTypeFilter === "all"
+            const rawFolders = (activeTypeFilter === "all" && !inRecent)
                 ? sourcePool.filter(i => i.type === "folder")
                 : [];
 
@@ -3650,9 +3911,21 @@
                 ? rankSearchItems(rawFolders, query, tokens)
                 : applySortToList(rawFolders, fileHistory, folderSortMode);
 
-            const files = query
-                ? rankSearchItems(rawFiles, query, tokens)
-                : applySortToList(rawFiles, fileHistory, fileSortMode);
+            let files;
+            if (query) {
+                files = rankSearchItems(rawFiles, query, tokens);
+            } else if (inRecent) {
+                const idxMap = new Map();
+                for (let i = 0; i < fileHistory.length; i++) idxMap.set(fileHistory[i], i);
+                files = rawFiles.slice().sort((a, b) => {
+                    const ta = Number(a.uploadedAt) || 0;
+                    const tb = Number(b.uploadedAt) || 0;
+                    if (tb !== ta) return tb - ta;
+                    return (idxMap.get(b) ?? 0) - (idxMap.get(a) ?? 0);
+                });
+            } else {
+                files = applySortToList(rawFiles, fileHistory, fileSortMode);
+            }
 
             currentMediaList = files.filter(f => (!f.isChunked && (isImageFile(f.name) || isVideoFile(f.name))) || canStreamChunkedVideo(f));
             const items = [...folders, ...files];
@@ -3667,7 +3940,10 @@
                 if (query) {
                     emptyText = `No results for "${rawQuery}"`;
                 } else if (activeTypeFilter !== "all") {
-                    emptyText = getEmptyFilterMessage(inStarred ? "Starred" : "this folder");
+                    const scopeName = inRecent ? "Recent" : (inStarred ? "Starred" : "this folder");
+                    emptyText = getEmptyFilterMessage(scopeName);
+                } else if (inRecent) {
+                    emptyText = "No recent uploads yet.";
                 } else if (inStarred) {
                     emptyText = "No starred items yet. Select any item to star it.";
                 }
@@ -3685,12 +3961,11 @@
         function openFolderItem(item) {
             if (!item || !item.name) return;
             const targetPath = (item.path || "/") + item.name + "/";
-            if (!inStarred && !isActiveGlobalSearch()) {
+            if (!inStarred && !inRecent && !isActiveGlobalSearch()) {
                 scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
             }
-            if (inStarred) {
-                inStarred = false;
-            }
+            if (inStarred) inStarred = false;
+            if (inRecent) inRecent = false;
             if (isGlobalSearch) {
                 isGlobalSearch = false;
                 updateGlobalSearchUI();
@@ -3707,6 +3982,7 @@
         function openFolderModal(replaceHistory = false) {
             if (inTrash) return showStatus("Exit Recycle Bin to create a folder.");
             if (inStarred) return showStatus("Exit Starred view to create a folder.");
+            if (inRecent) return showStatus("Exit Recent view to create a folder.");
             const inp = document.getElementById("newFolderInput");
             inp.value = "";
             openModal("folderModal", replaceHistory);
@@ -3770,15 +4046,17 @@
             }
         }
 
-        // --- Upload Manager (Single + Unlimited 19 MB Chunked Upload + Video/Image Thumbnails + Smart Pacing) ---
+        // --- Upload Manager (Single + Unlimited 19 MB Chunked Upload + Smart Video/Image Thumbnails + Auto-Cleanup) ---
         function openUploadModal() {
             renderUploadQueue();
-            openModal("uploadModal");
+            const replaceFab = Boolean(history.state && history.state.view === "fab");
+            openModal("uploadModal", replaceFab);
         }
 
         async function handleUploadSelection(files) {
             if (inTrash) return showStatus("Exit Recycle Bin to upload files.");
             if (inStarred) return showStatus("Exit Starred view to upload files.");
+            if (inRecent) return showStatus("Exit Recent view to upload files.");
             if (!files || files.length === 0) return;
 
             const selectedArr = Array.from(files);
@@ -3838,7 +4116,10 @@
                 addedCount++;
             }
 
-            if (addedCount === 0) return showStatus("No files queued for upload.");
+            if (addedCount === 0) {
+                cleanupStaleFabHistoryAfterPicker();
+                return showStatus("No files queued for upload.");
+            }
             updateUploadFab();
             renderUploadQueue();
             openUploadModal();
@@ -3968,7 +4249,13 @@
                         if (p !== task.progress) { task.progress = p; renderUploadQueue(); }
                     });
 
-                    if (task.status === "cancelled" || task.status === "paused") return;
+                    if (task.status === "cancelled") {
+                        if (data && data.ok && data.result && data.result.message_id) {
+                            deleteTelegramMessageSafe(String(data.result.message_id)).catch(() => {});
+                        }
+                        return;
+                    }
+                    if (task.status === "paused") return;
 
                     if (data && data.ok && data.result) {
                         const r = data.result;
@@ -4034,7 +4321,13 @@
                             }
                         );
 
-                        if (task.status === "cancelled" || task.status === "paused") return;
+                        if (task.status === "cancelled") {
+                            if (data && data.ok && data.result && data.result.message_id) {
+                                deleteTelegramMessageSafe(String(data.result.message_id)).catch(() => {});
+                            }
+                            return;
+                        }
+                        if (task.status === "paused") return;
 
                         if (data && data.ok && data.result) {
                             const r = data.result;
@@ -4145,6 +4438,7 @@
         function cancelUploadTask(id) {
             const task = uploadTasks.find(t => t.id === id);
             if (!task) return;
+            const chunksToClean = Array.isArray(task.uploadedChunks) ? task.uploadedChunks.slice() : [];
             task.status = "cancelled";
             if (task.xhr) { try { task.xhr.abort(); } catch (e) {} }
             idbDeleteTask(id);
@@ -4152,14 +4446,21 @@
             updateUploadFab();
             renderUploadQueue();
             processUploadQueue();
+            if (chunksToClean.length > 0) {
+                cleanupCancelledChunks(chunksToClean);
+            }
         }
 
         function confirmCancelAllUploads() {
             const pendingCount = uploadTasks.filter(t => t.status !== "done").length;
             if (pendingCount === 0) return;
-            openConfirm("Cancel All Uploads?", `Cancel all ${pendingCount} pending/paused upload(s)?`, "Cancel All", "btn-danger", () => {
+            openConfirm("Cancel All Uploads?", `Cancel all ${pendingCount} pending/paused upload(s)? Already uploaded partial chunks will be cleaned up from Telegram.`, "Cancel All", "btn-danger", () => {
+                const allChunksToClean = [];
                 uploadTasks.forEach(t => {
                     if (t.status !== "done") {
+                        if (Array.isArray(t.uploadedChunks) && t.uploadedChunks.length > 0) {
+                            allChunksToClean.push(...t.uploadedChunks);
+                        }
                         t.status = "cancelled";
                         if (t.xhr) { try { t.xhr.abort(); } catch (e) {} }
                         idbDeleteTask(t.id);
@@ -4169,7 +4470,11 @@
                 updateUploadFab();
                 renderUploadQueue();
                 processUploadQueue();
-                showStatus("All pending uploads cancelled.");
+                if (allChunksToClean.length > 0) {
+                    cleanupCancelledChunks(allChunksToClean);
+                } else {
+                    showStatus("All pending uploads cancelled.");
+                }
             });
         }
 
@@ -4296,7 +4601,7 @@
             }
         }
 
-        // --- Thumbnail Generator (Images + Videos of any size) ---
+        // --- Smart Thumbnail Generator (Images + Multi-Timestamp Black-Frame Guard for Videos) ---
         function createMediaThumbnail(file) {
             if (!file) return Promise.resolve(null);
             if ((file.type && file.type.startsWith("image/")) || isImageFile(file.name)) {
@@ -4331,55 +4636,89 @@
                 const video = document.createElement("video");
                 const objUrl = URL.createObjectURL(file);
                 let finished = false;
-                let seekAttempted = false;
+                let seekTargets = [];
+                let seekIndex = 0;
 
                 const done = (blob) => {
                     if (finished) return;
                     finished = true;
                     clearTimeout(timer);
                     URL.revokeObjectURL(objUrl);
+                    video.onloadedmetadata = null;
+                    video.onseeked = null;
+                    video.onerror = null;
                     video.removeAttribute("src");
                     video.load();
                     resolve(blob);
                 };
 
-                const captureFrame = () => {
+                const tryCaptureOrAdvance = () => {
+                    if (finished) return;
                     try {
-                        if (!video.videoWidth || !video.videoHeight) return false;
-                        const scale = Math.min(320 / video.videoWidth, 320 / video.videoHeight, 1);
-                        const canvas = document.createElement("canvas");
-                        canvas.width = Math.round(video.videoWidth * scale);
-                        canvas.height = Math.round(video.videoHeight * scale);
-                        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-                        canvas.toBlob(blob => done(blob), "image/jpeg", 0.72);
-                        return true;
-                    } catch (e) {
-                        return false;
+                        if (video.videoWidth > 0 && video.videoHeight > 0) {
+                            const scale = Math.min(320 / video.videoWidth, 320 / video.videoHeight, 1);
+                            const canvas = document.createElement("canvas");
+                            canvas.width = Math.round(video.videoWidth * scale);
+                            canvas.height = Math.round(video.videoHeight * scale);
+                            canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+                            if (!isCanvasMostlyBlack(canvas)) {
+                                canvas.toBlob(blob => done(blob), "image/jpeg", 0.72);
+                                return;
+                            }
+                        }
+                    } catch (e) {}
+
+                    seekIndex++;
+                    if (seekIndex < seekTargets.length) {
+                        try {
+                            video.currentTime = seekTargets[seekIndex];
+                            return;
+                        } catch (e) {}
                     }
+                    // Avoid saving a useless solid-black JPEG if codec/frames cannot be decoded
+                    done(null);
                 };
 
                 const timer = setTimeout(() => {
-                    if (!captureFrame()) done(null);
-                }, 10000);
+                    if (!finished) done(null);
+                }, 12000);
 
                 video.muted = true;
                 video.playsInline = true;
                 video.preload = "auto";
 
                 video.onloadedmetadata = () => {
-                    const seekTo = (video.duration && isFinite(video.duration)) ? Math.min(1, video.duration * 0.1) : 0.1;
-                    seekAttempted = true;
-                    try { video.currentTime = seekTo; } catch (e) {}
+                    const d = video.duration;
+                    if (d && isFinite(d) && d > 0.2) {
+                        const candidates = [
+                            Math.min(1.0, d * 0.1),
+                            Math.min(2.5, d * 0.25),
+                            Math.min(5.0, d * 0.5),
+                            d * 0.75
+                        ];
+                        seekTargets = [];
+                        candidates.forEach(t => {
+                            const clamped = Math.max(0.05, Math.min(d - 0.05, Number(t.toFixed(2))));
+                            if (!seekTargets.some(prev => Math.abs(prev - clamped) < 0.25)) {
+                                seekTargets.push(clamped);
+                            }
+                        });
+                    } else {
+                        seekTargets = [0.2, 1.5, 3.0];
+                    }
+                    seekIndex = 0;
+                    try {
+                        video.currentTime = seekTargets[0];
+                    } catch (e) {
+                        done(null);
+                    }
                 };
 
                 video.onseeked = () => {
-                    if (!captureFrame()) done(null);
-                };
-
-                video.onloadeddata = () => {
-                    if (!seekAttempted && video.videoWidth > 0) {
-                        captureFrame();
-                    }
+                    // Brief paint wait so mobile decoders flush the seeked frame before canvas capture
+                    requestAnimationFrame(() => {
+                        setTimeout(tryCaptureOrAdvance, 120);
+                    });
                 };
 
                 video.onerror = () => done(null);
@@ -4683,7 +5022,7 @@
                 setExternalPlayerButtons(true);
 
                 let posterUrl = "";
-                if (item.thumbFileId) {
+                if (item.thumbFileId && !blackThumbIds.has(item.thumbFileId)) {
                     posterUrl = (await getCachedThumbUrl(item.thumbFileId)) || "";
                     if (!isViewerOpen || currentMediaIndex !== idx) return;
                     if (!posterUrl && isPrivateMode()) {
@@ -4914,10 +5253,11 @@
         async function deletePermanently(item) {
             const toDelete = collectWithNested([item], trashHistory);
             if (toDelete.length === 0) return;
-            showStatus("Deleting permanently...", false);
             const updates = {};
             for (let i = 0; i < toDelete.length; i++) {
+                showStatus(toDelete.length > 1 ? `Deleting (${i + 1}/${toDelete.length})...` : "Deleting permanently...", false);
                 await deleteItemFromTelegram(toDelete[i]);
+                if (toDelete.length > 3) await new Promise(r => setTimeout(r, 250));
                 const idx = trashHistory.indexOf(toDelete[i]);
                 if (idx !== -1) trashHistory.splice(idx, 1);
                 updates[`trash/${ensureItemId(toDelete[i])}`] = null;
@@ -4936,3 +5276,4 @@
     </script>
 </body>
 </html>
+
