@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.1</title>
+    <title>TeleCloud Drive v10.8.2</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -41,7 +41,7 @@
             --bg: #0b1120;
             --surface: #151e2e;
             --surface-2: #1e293b;
-            --topbar-bg: rgba(21, 30, 46, 0.94);
+            --topbar-bg: rgba(11, 17, 32, 0.94);
             --batch-bg: rgba(14, 41, 64, 0.96);
             --batch-border: #0369a1;
             --text: #f1f5f9;
@@ -67,7 +67,7 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; -webkit-tap-highlight-color: transparent; }
         html, body { overflow-anchor: none; }
-        body { background: var(--bg); color: var(--text); padding-bottom: 110px; min-height: 100vh; transition: background 0.2s, color 0.2s; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 120px; min-height: 100vh; transition: background 0.2s, color 0.2s; }
 
         #loginScreen { max-width: 400px; margin: 48px auto; padding: 28px 24px; background: var(--surface); border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); width: calc(100% - 32px); }
         .brand-header { text-align: center; margin-bottom: 20px; }
@@ -97,19 +97,77 @@
 
         #workspace { display: none; max-width: 1180px; margin: 0 auto; }
 
-        .topbar { height: 62px; background: var(--topbar-bg); backdrop-filter: blur(10px); padding: 0 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--border); }
-        .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        .topbar-logo { width: 34px; height: 34px; background: var(--primary); color: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        [data-theme="dark"] .topbar-logo { color: #0b1120; }
-        .topbar h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; white-space: nowrap; }
-        .storage-pill { font-size: 11.5px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 4px 9px; border-radius: 99px; white-space: nowrap; cursor: pointer; border: none; transition: 0.15s; }
-        .storage-pill:active { transform: scale(0.95); }
-        .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
-        .icon-btn { background: var(--surface-2); color: var(--text); border: 1px solid transparent; border-radius: 10px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s; }
+        /* Google Drive-Style Top Search Bar */
+        .topbar { min-height: 64px; background: var(--topbar-bg); backdrop-filter: blur(12px); padding: 10px 14px; display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--border); }
+        .icon-btn { background: var(--surface-2); color: var(--text); border: 1px solid transparent; border-radius: 12px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
         .icon-btn:hover { border-color: var(--border); }
         .icon-btn:active { transform: scale(0.93); }
+        .topbar .icon-btn { border-radius: 50%; background: transparent; border: none; width: 40px; height: 40px; }
+        .topbar .icon-btn:hover { background: var(--surface-2); }
 
-        #batchBar { height: 62px; display: none; background: var(--batch-bg); backdrop-filter: blur(10px); color: var(--text); padding: 0 16px; position: sticky; top: 0; z-index: 30; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1.5px solid var(--batch-border); box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08); }
+        .search-box { position: relative; flex: 1; min-width: 0; }
+        .search-box input { width: 100%; height: 44px; padding: 0 52px 0 38px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+        .search-box.has-query input { padding-right: 78px; }
+        .search-box input::placeholder { color: var(--muted); }
+        .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+        .search-box .search-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+        .search-clear-btn { position: absolute; right: 46px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; display: none; align-items: center; justify-content: center; cursor: pointer; }
+        .search-box.has-query .search-clear-btn { display: inline-flex; }
+        .search-clear-btn:active { background: var(--border); color: var(--text); }
+        .global-chip { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); height: 28px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+        .global-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        [data-theme="dark"] .global-chip.active { color: #0b1120; }
+
+        .search-hl { background: var(--warn-soft); color: var(--text); border-radius: 3px; padding: 0 1px; font-weight: 700; }
+        [data-theme="dark"] .search-hl { background: rgba(251, 191, 36, 0.28); color: #fde68a; }
+
+        /* Hamburger Side Drawer */
+        .drawer-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.56); backdrop-filter: blur(2px); z-index: 120; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+        .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+        .side-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 286px; max-width: 82vw; background: var(--surface); border-right: 1px solid var(--border); z-index: 130; display: flex; flex-direction: column; transform: translateX(-105%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 12px 0 32px rgba(0, 0, 0, 0.26); }
+        .side-drawer.open { transform: translateX(0); }
+
+        .drawer-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .drawer-brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+        .drawer-logo { width: 38px; height: 38px; background: var(--primary); color: #fff; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        [data-theme="dark"] .drawer-logo { color: #0b1120; }
+        .drawer-title-wrap { min-width: 0; }
+        .drawer-title { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; line-height: 1.2; }
+        .drawer-version { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 2px 7px; border-radius: 99px; }
+
+        .drawer-nav { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+        .drawer-item { width: 100%; border: none; background: transparent; color: var(--text); padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 13px; cursor: pointer; text-align: left; transition: background 0.15s, color 0.15s; }
+        .drawer-item:hover { background: var(--surface-2); }
+        .drawer-item:active { transform: scale(0.98); }
+        .drawer-item.active { background: var(--primary-soft); color: var(--primary); }
+        .drawer-item.star-active { background: var(--warn-soft); color: var(--warn); }
+        .drawer-item.trash-active { background: var(--danger-soft); color: var(--danger); }
+        .drawer-divider { height: 1px; background: var(--border); margin: 8px 10px; }
+
+        .drawer-footer { padding: 12px 14px 16px; border-top: 1px solid var(--border); }
+        .drawer-storage-btn { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 13px; padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; color: var(--text); transition: border-color 0.15s, background 0.15s; }
+        .drawer-storage-btn:hover { border-color: var(--primary); background: var(--surface-2); }
+        .drawer-storage-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .drawer-storage-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--primary-soft); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .drawer-storage-label { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; }
+        .drawer-storage-val { font-size: 13.5px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+
+        /* Settings Modal Rows & Toggle */
+        .settings-list { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 12px; }
+        .settings-row { background: var(--bg); border: 1px solid var(--border); border-radius: 13px; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .settings-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .settings-row-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .settings-row-title { font-size: 14px; font-weight: 600; color: var(--text); }
+        .settings-row-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+        .toggle-switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; cursor: pointer; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; inset: 0; background: var(--border); border-radius: 99px; transition: 0.2s; }
+        .toggle-slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #ffffff; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+        .toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+        .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+        #batchBar { height: 64px; display: none; background: var(--batch-bg); backdrop-filter: blur(10px); color: var(--text); padding: 0 16px; position: sticky; top: 0; z-index: 30; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1.5px solid var(--batch-border); box-shadow: 0 4px 14px rgba(2, 132, 199, 0.08); }
         #batchBar.active { display: flex; }
         .batch-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; color: var(--primary); }
         .batch-top-btn { background: var(--surface); color: var(--text); border: 1px solid var(--batch-border); border-radius: 10px; height: 36px; padding: 0 12px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s; }
@@ -132,50 +190,39 @@
         .b-action-btn.danger:hover { background: var(--danger-soft); }
         .b-action-div { width: 1px; height: 28px; background: var(--border); flex-shrink: 0; }
 
-        .controls-wrap { padding: 12px 16px 6px; display: flex; flex-direction: column; gap: 10px; }
-        .search-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
-        .search-box { position: relative; flex: 1; min-width: 0; }
-        .search-box input { width: 100%; padding: 11px 50px 11px 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; }
-        .search-box.has-query input { padding-right: 76px; }
-        .search-box input::placeholder { color: var(--muted); }
-        .search-box input:focus { border-color: var(--primary); }
-        .search-box .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-        .search-clear-btn { position: absolute; right: 44px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; display: none; align-items: center; justify-content: center; cursor: pointer; }
-        .search-box.has-query .search-clear-btn { display: inline-flex; }
-        .search-clear-btn:active { background: var(--border); color: var(--text); }
-        .global-chip { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); height: 28px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s; }
-        .global-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-        [data-theme="dark"] .global-chip.active { color: #0b1120; }
-
-        .search-hl { background: var(--warn-soft); color: var(--text); border-radius: 3px; padding: 0 1px; font-weight: 700; }
-        [data-theme="dark"] .search-hl { background: rgba(251, 191, 36, 0.28); color: #fde68a; }
-
-        .sort-btn { height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
-        .sort-btn:active { background: var(--surface-2); }
-
-        .size-ctrl { display: none; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; height: 42px; overflow: hidden; flex-shrink: 0; }
-        .size-ctrl.visible { display: inline-flex; }
-        .size-btn { width: 34px; height: 100%; border: none; background: transparent; color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-        .size-btn:hover { background: var(--surface-2); }
-        .size-btn:active { background: var(--primary-soft); color: var(--primary); }
-        .size-div { width: 1px; height: 20px; background: var(--border); }
-
-        .action-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-        .action-pills::-webkit-scrollbar { display: none; }
-        .pill-btn { flex: 1; white-space: nowrap; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
-        .pill-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-        [data-theme="dark"] .pill-btn.primary { color: #0b1120; }
-        .pill-btn.star-active { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
-        .pill-btn.trash-active { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
-
-        .filter-row { padding: 2px 16px 6px; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+        /* Row 2: Filter Chips */
+        .filter-row { padding: 10px 16px 6px; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
         .filter-row::-webkit-scrollbar { display: none; }
-        .filter-chip { white-space: nowrap; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
+        .filter-chip { white-space: nowrap; padding: 6px 13px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
         .filter-chip.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
 
-        .path-bar { margin: 4px 16px 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-        .path-text { font-size: 13px; font-weight: 600; color: var(--primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .back-btn { background: var(--primary-soft); color: var(--primary); border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+        /* Row 3: Sort (Left) + Size Zoom & List/Grid Switch (Right) */
+        .sub-controls-row { padding: 4px 16px 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .sub-controls-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .sort-btn { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; transition: 0.15s; }
+        .sort-btn:active { background: var(--surface-2); }
+
+        .size-ctrl { display: none; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; height: 36px; overflow: hidden; flex-shrink: 0; }
+        .size-ctrl.visible { display: inline-flex; }
+        .size-btn { width: 32px; height: 100%; border: none; background: transparent; color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .size-btn:hover { background: var(--surface-2); }
+        .size-btn:active { background: var(--primary-soft); color: var(--primary); }
+        .size-div { width: 1px; height: 18px; background: var(--border); }
+
+        .view-switch-btn { height: 36px; width: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
+        .view-switch-btn:hover { border-color: var(--primary); }
+        .view-switch-btn:active { transform: scale(0.94); background: var(--primary-soft); color: var(--primary); }
+
+        /* Slim Clickable Path / Breadcrumb Line */
+        .path-bar { margin: 0 16px 8px; padding: 6px 2px; border-bottom: 1px solid var(--border); display: flex; align-items: center; min-height: 30px; }
+        .path-bar.hidden { display: none; }
+        .path-text { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); overflow-x: auto; white-space: nowrap; scrollbar-width: none; width: 100%; }
+        .path-text::-webkit-scrollbar { display: none; }
+        .crumb-btn { border: none; background: transparent; color: var(--primary); font-size: 13px; font-weight: 600; padding: 3px 6px; border-radius: 7px; cursor: pointer; flex-shrink: 0; transition: background 0.15s; }
+        .crumb-btn:hover { background: var(--primary-soft); }
+        .crumb-sep { color: var(--muted); opacity: 0.65; font-weight: 500; flex-shrink: 0; }
+        .crumb-current { color: var(--text); font-weight: 700; padding: 3px 4px; flex-shrink: 0; }
 
         #fileContainer { padding: 4px 16px 16px; overflow-anchor: none; }
         .list-view { display: flex; flex-direction: column; gap: 8px; }
@@ -227,23 +274,42 @@
         .grid-view .select-check { position: absolute; top: 8px; right: 8px; z-index: 3; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
 
         @media (min-width: 768px) {
-            .controls-wrap { flex-direction: row; align-items: center; }
-            .search-row { flex: 1; }
-            .action-pills { flex-shrink: 0; padding-bottom: 0; }
-            .pill-btn { flex: 0 0 auto; padding: 10px 14px; }
+            .topbar { padding: 10px 18px; }
             .grid-view { gap: 12px; }
         }
 
         .empty-msg { text-align: center; color: var(--muted); padding: 48px 20px; font-size: 14px; }
 
-        #fabUploads { position: fixed; bottom: 22px; right: 18px; background: var(--primary); color: #fff; border: none; border-radius: 99px; height: 50px; padding: 0 18px; display: none; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35); cursor: pointer; z-index: 50; transition: bottom 0.2s ease; }
-        [data-theme="dark"] #fabUploads { color: #0b1120; }
+        /* Upload Progress Pill (Bottom-Left — Zero Overlap with + FAB) */
+        #fabUploads { position: fixed; bottom: 22px; left: 16px; background: var(--surface); color: var(--text); border: 1.5px solid var(--primary); border-radius: 99px; height: 48px; padding: 0 16px; display: none; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.25); cursor: pointer; z-index: 50; transition: bottom 0.2s ease, transform 0.15s; }
+        #fabUploads:active { transform: scale(0.96); }
         #fabUploads.visible { display: inline-flex; }
         #fabUploads.shifted { bottom: 92px; }
-        .fab-dot { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; }
+        .fab-dot { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
         .fab-dot.pulse { background: #fde047; animation: pulseAnim 1s infinite; }
         .fab-dot.paused { background: #fb923c; }
         @keyframes pulseAnim { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
+
+        /* Google Drive-Style Bottom-Right Floating + Speed-Dial FAB */
+        .fab-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.58); backdrop-filter: blur(2px); z-index: 80; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+        .fab-backdrop.open { opacity: 1; pointer-events: auto; }
+
+        .create-fab-wrap { position: fixed; bottom: 20px; right: 18px; z-index: 90; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+        .create-fab-wrap.hidden { display: none; }
+
+        .fab-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; opacity: 0; transform: translateY(14px) scale(0.95); pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
+        .create-fab-wrap.open .fab-menu { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+        .fab-action-pill { border: none; border-radius: 99px; height: 48px; padding: 0 20px; background: var(--primary); color: #ffffff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 8px 22px rgba(2, 132, 199, 0.38); transition: transform 0.15s; white-space: nowrap; }
+        [data-theme="dark"] .fab-action-pill { color: #0b1120; }
+        .fab-action-pill:active { transform: scale(0.95); }
+
+        .fab-main-btn { width: 56px; height: 56px; border-radius: 16px; border: none; background: var(--primary); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4); transition: transform 0.2s ease, border-radius 0.2s ease, background 0.2s ease; }
+        [data-theme="dark"] .fab-main-btn { color: #0b1120; }
+        .fab-main-btn:active { transform: scale(0.94); }
+        .fab-main-btn svg { transition: transform 0.22s ease; }
+        .create-fab-wrap.open .fab-main-btn { border-radius: 50%; }
+        .create-fab-wrap.open .fab-main-btn svg { transform: rotate(45deg); }
 
         .queue-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; margin: 10px 0 6px; display: flex; justify-content: space-between; align-items: center; }
         .queue-item { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
@@ -343,7 +409,7 @@
             display: none;
         }
 
-        #statusBar { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-text); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 600; display: none; z-index: 300; box-shadow: 0 8px 20px rgba(0,0,0,0.28); max-width: 90%; text-align: center; }
+        #statusBar { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-text); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 600; display: none; z-index: 300; box-shadow: 0 8px 20px rgba(0,0,0,0.28); max-width: 90%; text-align: center; }
     </style>
 </head>
 <body>
@@ -389,23 +455,18 @@
 
     <div id="workspace">
         <div class="topbar" id="normalTopbar">
-            <div class="topbar-left">
-                <div class="topbar-logo">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-                </div>
-                <h1>TeleCloud</h1>
-                <button class="storage-pill" id="storageBadge" onclick="showStorageBreakdown()" title="Storage & Cache">0 B</button>
+            <button type="button" class="icon-btn" onclick="openDrawer()" title="Menu">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div class="search-box" id="searchBoxWrap">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="searchInput" placeholder="Search in this folder..." oninput="onSearchInput()">
+                <button type="button" class="search-clear-btn" id="btnClearSearch" onclick="clearSearchInput()" title="Clear search">✕</button>
+                <button type="button" class="global-chip" id="btnGlobalSearch" onclick="toggleGlobalSearch()" title="Search across all folders">All</button>
             </div>
-            <div class="top-actions">
-                <button class="icon-btn" id="btnTheme" onclick="toggleTheme()" title="Toggle Theme"></button>
-                <button class="icon-btn" id="btnView" onclick="toggleView()" title="Switch View"></button>
-                <button class="icon-btn" onclick="fetchFromCloud()" title="Sync">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                </button>
-                <button class="icon-btn" onclick="confirmLogout()" title="Sign Out">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                </button>
-            </div>
+            <button type="button" class="icon-btn" onclick="fetchFromCloud()" title="Sync">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
         </div>
 
         <div id="batchBar">
@@ -421,44 +482,6 @@
             </button>
         </div>
 
-        <div class="controls-wrap">
-            <div class="search-row">
-                <div class="search-box" id="searchBoxWrap">
-                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" id="searchInput" placeholder="Search in this folder..." oninput="onSearchInput()">
-                    <button type="button" class="search-clear-btn" id="btnClearSearch" onclick="clearSearchInput()" title="Clear search">✕</button>
-                    <button type="button" class="global-chip" id="btnGlobalSearch" onclick="toggleGlobalSearch()" title="Search across all folders">All</button>
-                </div>
-                <div class="size-ctrl" id="gridSizeCtrl" title="Resize Thumbnails">
-                    <button class="size-btn" onclick="changeGridCols(1)" title="Smaller Thumbnails">−</button>
-                    <span class="size-div"></span>
-                    <button class="size-btn" onclick="changeGridCols(-1)" title="Larger Thumbnails">+</button>
-                </div>
-                <button class="sort-btn" onclick="openSortModal()" title="Sort">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
-                    <span id="sortBtnLabel">Sort</span>
-                </button>
-            </div>
-            <div class="action-pills">
-                <button class="pill-btn primary" onclick="document.getElementById('fileInput').click()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    Upload
-                </button>
-                <button class="pill-btn" onclick="openFolderModal()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><line x1="12" y1="10" x2="12" y2="16"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
-                    New Folder
-                </button>
-                <button class="pill-btn" id="btnStarred" onclick="toggleStarred()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    Starred
-                </button>
-                <button class="pill-btn" id="btnTrash" onclick="toggleTrash()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                    Recycle Bin
-                </button>
-            </div>
-        </div>
-
         <div class="filter-row" id="filterRow">
             <button type="button" class="filter-chip active" data-filter="all" onclick="setTypeFilter('all')">All</button>
             <button type="button" class="filter-chip" data-filter="photos" onclick="setTypeFilter('photos')">Photos</button>
@@ -467,24 +490,142 @@
             <button type="button" class="filter-chip" data-filter="audio" onclick="setTypeFilter('audio')">Audio</button>
         </div>
 
+        <div class="sub-controls-row">
+            <button type="button" class="sort-btn" onclick="openSortModal()" title="Sort">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>
+                <span id="sortBtnLabel">Sort</span>
+            </button>
+            <div class="sub-controls-right">
+                <div class="size-ctrl" id="gridSizeCtrl" title="Resize Thumbnails">
+                    <button type="button" class="size-btn" onclick="changeGridCols(1)" title="Smaller Thumbnails">−</button>
+                    <span class="size-div"></span>
+                    <button type="button" class="size-btn" onclick="changeGridCols(-1)" title="Larger Thumbnails">+</button>
+                </div>
+                <button type="button" class="view-switch-btn" id="btnView" onclick="toggleView()" title="Switch View"></button>
+            </div>
+        </div>
+
         <input type="file" id="fileInput" multiple style="display:none" onchange="handleUploadSelection(this.files)">
 
-        <div class="path-bar">
-            <span class="path-text" id="pathDisplay">Home /</span>
-            <button class="back-btn" id="btnBack" style="display:none" onclick="goBack()">← Back</button>
+        <div class="path-bar hidden" id="pathBar">
+            <div class="path-text" id="pathDisplay">Home /</div>
         </div>
 
         <div id="fileContainer" class="list-view"></div>
     </div>
 
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+    <aside class="side-drawer" id="sideDrawer">
+        <div class="drawer-header">
+            <div class="drawer-brand">
+                <div class="drawer-logo">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                </div>
+                <div class="drawer-title-wrap">
+                    <div class="drawer-title">TeleCloud</div>
+                    <span class="drawer-version">v10.8.2</span>
+                </div>
+            </div>
+            <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
+        </div>
+
+        <nav class="drawer-nav">
+            <button type="button" class="drawer-item active" id="navHome" onclick="openHomeFromDrawer()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Home</span>
+            </button>
+            <button type="button" class="drawer-item" id="btnStarred" onclick="openStarredFromDrawer()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Starred</span>
+            </button>
+            <button type="button" class="drawer-item" id="btnTrash" onclick="openTrashFromDrawer()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                <span>Recycle Bin</span>
+            </button>
+            <div class="drawer-divider"></div>
+            <button type="button" class="drawer-item" id="navSettings" onclick="openSettingsFromDrawer()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Settings</span>
+            </button>
+        </nav>
+
+        <div class="drawer-footer">
+            <button type="button" class="drawer-storage-btn" onclick="openStorageFromDrawer()" title="Storage & Cache">
+                <div class="drawer-storage-left">
+                    <div class="drawer-storage-icon">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                    </div>
+                    <div class="drawer-storage-label">Storage Used</div>
+                </div>
+                <span class="drawer-storage-val" id="storageBadge">0 B</span>
+            </button>
+        </div>
+    </aside>
+
     <div id="bottomActionBar">
         <div class="bottom-bar-inner" id="bottomActionsWrap"></div>
     </div>
 
-    <button id="fabUploads" onclick="openUploadModal()">
+    <button type="button" id="fabUploads" onclick="openUploadModal()">
         <span class="fab-dot" id="fabDot"></span>
         <span id="fabText">Uploads</span>
     </button>
+
+    <div class="fab-backdrop" id="fabBackdrop" onclick="closeFabMenu()"></div>
+    <div class="create-fab-wrap hidden" id="createFabWrap">
+        <div class="fab-menu" id="fabMenu">
+            <button type="button" class="fab-action-pill" onclick="triggerUploadFromFab()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload</span>
+            </button>
+            <button type="button" class="fab-action-pill" onclick="triggerNewFolderFromFab()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><line x1="12" y1="10" x2="12" y2="16"/><line x1="9" y1="13" x2="15" y2="13"/></svg>
+                <span>New Folder</span>
+            </button>
+        </div>
+        <button type="button" class="fab-main-btn" id="btnCreateFab" onclick="toggleFabMenu()" title="Upload or New Folder">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+    </div>
+
+    <div class="modal-backdrop" id="settingsModal">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>Settings</span>
+                <button type="button" class="mini-btn" onclick="closeModal('settingsModal')">✕</button>
+            </div>
+            <div class="settings-list">
+                <div class="settings-row">
+                    <div class="settings-row-left">
+                        <div class="settings-row-icon" id="settingsThemeIcon"></div>
+                        <div>
+                            <div class="settings-row-title">Dark Mode</div>
+                            <div class="settings-row-sub" id="themeStateLabel">Off</div>
+                        </div>
+                    </div>
+                    <label class="toggle-switch" title="Toggle Dark Mode">
+                        <input type="checkbox" id="themeSwitch" onchange="toggleTheme()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-left">
+                        <div class="settings-row-icon" style="background:var(--danger-soft);color:var(--danger);">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        </div>
+                        <div>
+                            <div class="settings-row-title">Account</div>
+                            <div class="settings-row-sub">Sign out of TeleCloud Drive</div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-danger" style="padding:8px 14px;font-size:13px;" onclick="logoutFromSettings()">Logout</button>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-soft" onclick="closeModal('settingsModal')">Close</button>
+            </div>
+        </div>
+    </div>
 
     <div class="modal-backdrop" id="uploadModal">
         <div class="modal-card">
@@ -793,6 +934,8 @@
         let shareExpiryHours = 24;
         let isGrid = localStorage.getItem("td_grid") === "true";
         let isSyncing = false;
+        let isDrawerOpen = false;
+        let isFabOpen = false;
 
         const legacySort = localStorage.getItem("td_sort") || "newest";
         let folderSortMode = localStorage.getItem("td_sort_folders") || legacySort;
@@ -843,7 +986,7 @@
             if (badge) badge.innerText = formatBytes(totalBytes);
         }
 
-        async function showStorageBreakdown() {
+        async function showStorageBreakdown(replaceHistory = false) {
             const driveBytes = fileHistory.reduce((acc, it) => acc + (Number(it.size) || 0), 0);
             const trashBytes = trashHistory.reduce((acc, it) => acc + (Number(it.size) || 0), 0);
             const thumbCount = await getThumbCacheCount();
@@ -863,7 +1006,7 @@
                 div.querySelector(".prop-value").innerText = r.value;
                 body.appendChild(div);
             });
-            openModal("storageModal");
+            openModal("storageModal", replaceHistory);
         }
 
         function isDesktop() { return window.innerWidth >= 768; }
@@ -959,9 +1102,14 @@
         };
 
         function applyTheme() {
+            const isDark = themeMode === "dark";
             document.documentElement.setAttribute("data-theme", themeMode);
-            const btn = document.getElementById("btnTheme");
-            if (btn) btn.innerHTML = themeMode === "dark" ? ICONS.sun : ICONS.moon;
+            const sw = document.getElementById("themeSwitch");
+            if (sw) sw.checked = isDark;
+            const lbl = document.getElementById("themeStateLabel");
+            if (lbl) lbl.innerText = isDark ? "On" : "Off";
+            const icon = document.getElementById("settingsThemeIcon");
+            if (icon) icon.innerHTML = isDark ? ICONS.moon : ICONS.sun;
         }
         function toggleTheme() {
             themeMode = themeMode === "dark" ? "light" : "dark";
@@ -969,6 +1117,169 @@
             applyTheme();
         }
         applyTheme();
+
+        // --- Drawer, Settings Modal & Floating + Speed-Dial FAB Controls ---
+        function updateDrawerActiveState() {
+            const navHome = document.getElementById("navHome");
+            const btnStar = document.getElementById("btnStarred");
+            const btnTr = document.getElementById("btnTrash");
+            if (navHome) navHome.classList.toggle("active", !inTrash && !inStarred);
+            if (btnStar) btnStar.classList.toggle("star-active", inStarred);
+            if (btnTr) btnTr.classList.toggle("trash-active", inTrash);
+        }
+
+        function updateCreateFabVisibility() {
+            const wrap = document.getElementById("createFabWrap");
+            if (!wrap) return;
+            const workspaceVisible = document.getElementById("workspace").style.display !== "none";
+            const shouldShow = workspaceVisible && !inTrash && !inStarred && !isMultiSelect;
+            if (!shouldShow && isFabOpen) closeFabMenuInternal();
+            wrap.classList.toggle("hidden", !shouldShow);
+        }
+
+        function openDrawer() {
+            if (isFabOpen) closeFabMenu();
+            if (isDrawerOpen) return;
+            updateDrawerActiveState();
+            isDrawerOpen = true;
+            document.getElementById("sideDrawer").classList.add("open");
+            document.getElementById("drawerBackdrop").classList.add("open");
+            history.pushState({ view: "drawer" }, "");
+        }
+
+        function closeDrawerInternal() {
+            isDrawerOpen = false;
+            const d = document.getElementById("sideDrawer");
+            const b = document.getElementById("drawerBackdrop");
+            if (d) d.classList.remove("open");
+            if (b) b.classList.remove("open");
+        }
+
+        function closeDrawer() {
+            if (!isDrawerOpen) return;
+            closeDrawerInternal();
+            if (history.state && history.state.view === "drawer") {
+                ignoreNextPopstate++;
+                history.back();
+            }
+        }
+
+        function openHomeFromDrawer() {
+            const wasDrawer = isDrawerOpen;
+            closeDrawerInternal();
+            if (!inTrash && !inStarred && currentPath === "/") {
+                if (wasDrawer && history.state && history.state.view === "drawer") {
+                    ignoreNextPopstate++;
+                    history.back();
+                }
+                if (isGlobalSearch) {
+                    isGlobalSearch = false;
+                    updateGlobalSearchUI();
+                }
+                document.getElementById("searchInput").value = "";
+                updateSearchClearUI();
+                resetTypeFilterSilent();
+                renderFiles();
+                requestAnimationFrame(() => window.scrollTo(0, 0));
+                return;
+            }
+            if (isMultiSelect) exitMultiSelectInternal();
+            inTrash = false;
+            inStarred = false;
+            if (isGlobalSearch) {
+                isGlobalSearch = false;
+                updateGlobalSearchUI();
+            }
+            currentPath = "/";
+            history.replaceState({ view: "root" }, "");
+            document.getElementById("searchInput").value = "";
+            updateSearchClearUI();
+            resetTypeFilterSilent();
+            renderFiles();
+            requestAnimationFrame(() => window.scrollTo(0, 0));
+        }
+
+        function openStarredFromDrawer() {
+            const wasDrawer = isDrawerOpen;
+            closeDrawerInternal();
+            if (inStarred) {
+                if (wasDrawer && history.state && history.state.view === "drawer") {
+                    ignoreNextPopstate++;
+                    history.back();
+                }
+                return;
+            }
+            toggleStarred(true);
+        }
+
+        function openTrashFromDrawer() {
+            const wasDrawer = isDrawerOpen;
+            closeDrawerInternal();
+            if (inTrash) {
+                if (wasDrawer && history.state && history.state.view === "drawer") {
+                    ignoreNextPopstate++;
+                    history.back();
+                }
+                return;
+            }
+            toggleTrash(true);
+        }
+
+        function openSettingsFromDrawer() {
+            closeDrawerInternal();
+            applyTheme();
+            openModal("settingsModal", true);
+        }
+
+        function openStorageFromDrawer() {
+            closeDrawerInternal();
+            showStorageBreakdown(true);
+        }
+
+        function logoutFromSettings() {
+            closeModalInternal("settingsModal");
+            confirmLogout(true);
+        }
+
+        function openFabMenu() {
+            if (isFabOpen) return;
+            isFabOpen = true;
+            document.getElementById("createFabWrap").classList.add("open");
+            document.getElementById("fabBackdrop").classList.add("open");
+            history.pushState({ view: "fab" }, "");
+        }
+
+        function closeFabMenuInternal() {
+            isFabOpen = false;
+            const wrap = document.getElementById("createFabWrap");
+            const bd = document.getElementById("fabBackdrop");
+            if (wrap) wrap.classList.remove("open");
+            if (bd) bd.classList.remove("open");
+        }
+
+        function closeFabMenu() {
+            if (!isFabOpen) return;
+            closeFabMenuInternal();
+            if (history.state && history.state.view === "fab") {
+                ignoreNextPopstate++;
+                history.back();
+            }
+        }
+
+        function toggleFabMenu() {
+            if (isFabOpen) closeFabMenu();
+            else openFabMenu();
+        }
+
+        function triggerUploadFromFab() {
+            closeFabMenu();
+            document.getElementById("fileInput").click();
+        }
+
+        function triggerNewFolderFromFab() {
+            closeFabMenuInternal();
+            openFolderModal(true);
+        }
 
         // --- IndexedDB 1: Persistent Uploads ---
         const IDB_NAME = "TeleCloudUploadsDB";
@@ -1257,12 +1568,13 @@
             requestAnimationFrame(() => window.scrollTo(0, y));
         }
 
-        function openModal(id) {
+        function openModal(id, replaceHistory = false) {
             const el = document.getElementById(id);
             if (!el || el.classList.contains("open")) return;
             el.classList.add("open");
             openModalStack.push(id);
-            history.pushState({ view: "modal", id }, "");
+            if (replaceHistory) history.replaceState({ view: "modal", id }, "");
+            else history.pushState({ view: "modal", id }, "");
         }
 
         function closeModalInternal(id) {
@@ -1304,11 +1616,12 @@
                 if (el) el.classList.remove("open");
                 return;
             }
+            if (isDrawerOpen) { closeDrawerInternal(); return; }
+            if (isFabOpen) { closeFabMenuInternal(); return; }
             if (isViewerOpen) { closeViewerInternal(); return; }
             if (isMultiSelect) { exitMultiSelectInternal(); return; }
             if (inTrash) {
                 inTrash = false;
-                document.getElementById("btnTrash").classList.remove("trash-active");
                 document.getElementById("searchInput").value = "";
                 updateSearchClearUI();
                 resetTypeFilterSilent();
@@ -1320,7 +1633,6 @@
             }
             if (inStarred) {
                 inStarred = false;
-                document.getElementById("btnStarred").classList.remove("star-active");
                 document.getElementById("searchInput").value = "";
                 updateSearchClearUI();
                 resetTypeFilterSilent();
@@ -1352,14 +1664,14 @@
             if (autoHide) window.statusTimer = setTimeout(() => bar.style.display = "none", 3200);
         }
 
-        function openConfirm(title, desc, okText, okClass, onConfirm) {
+        function openConfirm(title, desc, okText, okClass, onConfirm, replaceHistory = false) {
             document.getElementById("confirmTitle").innerText = title;
             document.getElementById("confirmDesc").innerText = desc;
             const btn = document.getElementById("confirmOkBtn");
             btn.innerText = okText;
             btn.className = "btn " + okClass;
             btn.onclick = () => { closeModal("confirmModal"); onConfirm(); };
-            openModal("confirmModal");
+            openModal("confirmModal", replaceHistory);
         }
 
         function isImageFile(name = "") { return /\.(jpg|jpeg|png|webp|gif)$/i.test(name); }
@@ -1787,7 +2099,7 @@
             }
         }
 
-        function confirmLogout() {
+        function confirmLogout(replaceHistory = false) {
             openConfirm("Sign Out?", "Are you sure you want to sign out of TeleCloud Drive?", "Sign Out", "btn-danger", async () => {
                 await clearCloudDataCache();
                 localStorage.removeItem("td_auth_mode");
@@ -1799,7 +2111,7 @@
                 sessionStorage.removeItem("td_media_token");
                 sessionStorage.removeItem("td_media_token_exp");
                 location.reload();
-            });
+            }, replaceHistory);
         }
 
         async function openWorkspace() {
@@ -1808,6 +2120,8 @@
             applyTheme();
             updateSortLabel();
             updateViewUI();
+            updateDrawerActiveState();
+            updateCreateFabVisibility();
             window.scrollTo(0, 0);
 
             let hasCache = false;
@@ -1824,7 +2138,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.8.1 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8.2 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -1945,6 +2259,7 @@
                 isSyncing = false;
             }
         }
+
         const SORT_OPTIONS = [
             { id: "newest", label: "Newest First", short: "Newest" },
             { id: "oldest", label: "Oldest First", short: "Oldest" },
@@ -2064,14 +2379,10 @@
             const hasQuery = Boolean(inp && inp.value.trim());
 
             if (isGlobalSearch) {
-                if (inTrash) {
-                    inTrash = false;
-                    document.getElementById("btnTrash").classList.remove("trash-active");
-                }
-                if (inStarred) {
-                    inStarred = false;
-                    document.getElementById("btnStarred").classList.remove("star-active");
-                }
+                if (inTrash) inTrash = false;
+                if (inStarred) inStarred = false;
+                updateDrawerActiveState();
+                updateCreateFabVisibility();
                 if (hasQuery) {
                     renderFiles();
                 } else if (inp) {
@@ -2218,13 +2529,12 @@
             return `No ${typeText} in ${scopeLabel}`;
         }
 
-        function toggleStarred() {
+        function toggleStarred(replaceHistory = false) {
             if (isMultiSelect) exitMultiSelect();
             if (!inStarred) {
                 const wasInTrash = inTrash;
                 if (inTrash) {
                     inTrash = false;
-                    document.getElementById("btnTrash").classList.remove("trash-active");
                 } else {
                     scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
                 }
@@ -2233,9 +2543,8 @@
                     updateGlobalSearchUI();
                 }
                 inStarred = true;
-                if (wasInTrash) history.replaceState({ view: "starred" }, "");
+                if (wasInTrash || replaceHistory) history.replaceState({ view: "starred" }, "");
                 else history.pushState({ view: "starred" }, "");
-                document.getElementById("btnStarred").classList.add("star-active");
                 document.getElementById("searchInput").value = "";
                 updateSearchClearUI();
                 resetTypeFilterSilent();
@@ -2428,13 +2737,12 @@
             if (e.touches.length < 2) gridPinchActive = false;
         }, { passive: true });
 
-        function toggleTrash() {
+        function toggleTrash(replaceHistory = false) {
             if (isMultiSelect) exitMultiSelect();
             if (!inTrash) {
                 const wasInStarred = inStarred;
                 if (inStarred) {
                     inStarred = false;
-                    document.getElementById("btnStarred").classList.remove("star-active");
                 } else {
                     scrollPositions[currentPath] = { y: window.scrollY, count: renderedCount };
                 }
@@ -2443,9 +2751,8 @@
                     updateGlobalSearchUI();
                 }
                 inTrash = true;
-                if (wasInStarred) history.replaceState({ view: "trash" }, "");
+                if (wasInStarred || replaceHistory) history.replaceState({ view: "trash" }, "");
                 else history.pushState({ view: "trash" }, "");
-                document.getElementById("btnTrash").classList.add("trash-active");
                 document.getElementById("searchInput").value = "";
                 updateSearchClearUI();
                 resetTypeFilterSilent();
@@ -2458,6 +2765,102 @@
 
         function goBack() {
             if (inTrash || inStarred || currentPath !== "/") history.back();
+        }
+
+        function navigateToPath(targetPath) {
+            if (isMultiSelect) exitMultiSelect();
+            inTrash = false;
+            inStarred = false;
+            if (isGlobalSearch) {
+                isGlobalSearch = false;
+                updateGlobalSearchUI();
+            }
+            currentPath = targetPath || "/";
+            history.pushState({ view: currentPath === "/" ? "root" : "folder", path: currentPath }, "");
+            document.getElementById("searchInput").value = "";
+            updateSearchClearUI();
+            resetTypeFilterSilent();
+            const saved = scrollPositions[currentPath];
+            const savedCount = (typeof saved === "object" && saved !== null) ? (saved.count || 0) : 0;
+            renderFiles({ minCount: savedCount });
+            restoreScrollForPath(currentPath);
+        }
+
+        function renderPathBar(rawQuery, resultCount, activeGlobal, filterTag) {
+            const pathBar = document.getElementById("pathBar");
+            const pathDisplay = document.getElementById("pathDisplay");
+            if (!pathBar || !pathDisplay) return;
+
+            const isCleanRootHome = !inTrash && !inStarred && !activeGlobal && currentPath === "/" && !rawQuery && activeTypeFilter === "all";
+            pathBar.classList.toggle("hidden", isCleanRootHome);
+            if (isCleanRootHome) return;
+
+            pathDisplay.innerHTML = "";
+            const appendCrumb = (label, onClick) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "crumb-btn";
+                btn.innerText = label;
+                btn.onclick = onClick;
+                pathDisplay.appendChild(btn);
+            };
+            const appendSep = () => {
+                const sep = document.createElement("span");
+                sep.className = "crumb-sep";
+                sep.innerText = "/";
+                pathDisplay.appendChild(sep);
+            };
+            const appendCurrent = (text) => {
+                const cur = document.createElement("span");
+                cur.className = "crumb-current";
+                cur.innerText = text;
+                pathDisplay.appendChild(cur);
+            };
+
+            const countLabel = `${resultCount} result${resultCount === 1 ? "" : "s"}`;
+
+            if (inTrash) {
+                appendCrumb("Home", () => navigateToPath("/"));
+                appendSep();
+                appendCurrent(rawQuery ? `Recycle Bin: "${rawQuery}" (${countLabel})${filterTag}` : `Recycle Bin${filterTag}`);
+                return;
+            }
+
+            if (inStarred) {
+                appendCrumb("Home", () => navigateToPath("/"));
+                appendSep();
+                appendCurrent(rawQuery ? `★ Starred: "${rawQuery}" (${countLabel})${filterTag}` : `★ Starred${filterTag}`);
+                return;
+            }
+
+            if (activeGlobal) {
+                appendCrumb("Home", () => navigateToPath("/"));
+                appendSep();
+                appendCurrent(`Global Search: "${rawQuery}" (${countLabel})${filterTag}`);
+                return;
+            }
+
+            const parts = currentPath.split("/").filter(Boolean);
+            if (parts.length === 0) {
+                appendCurrent(rawQuery ? `Home: "${rawQuery}" (${countLabel})${filterTag}` : `Home${filterTag}`);
+                return;
+            }
+
+            appendCrumb("Home", () => navigateToPath("/"));
+            let acc = "/";
+            for (let i = 0; i < parts.length; i++) {
+                appendSep();
+                acc += parts[i] + "/";
+                const isLast = i === parts.length - 1;
+                if (isLast) {
+                    const suffix = rawQuery ? `: "${rawQuery}" (${countLabel})${filterTag}` : filterTag;
+                    appendCurrent(parts[i] + suffix);
+                } else {
+                    const target = acc;
+                    appendCrumb(parts[i], () => navigateToPath(target));
+                }
+            }
+            pathDisplay.scrollLeft = pathDisplay.scrollWidth;
         }
 
         function openRenameModal(item) {
@@ -2529,6 +2932,8 @@
 
         function enterMultiSelect(firstItem) {
             if (!isMultiSelect) {
+                if (isFabOpen) closeFabMenuInternal();
+                if (isDrawerOpen) closeDrawerInternal();
                 isMultiSelect = true;
                 history.pushState({ view: "multiselect" }, "");
                 document.getElementById("normalTopbar").style.display = "none";
@@ -2536,6 +2941,7 @@
                 document.getElementById("bottomActionBar").classList.add("active");
                 document.getElementById("fabUploads").classList.add("shifted");
                 document.getElementById("fileContainer").classList.add("multi-mode");
+                updateCreateFabVisibility();
             }
             if (firstItem) toggleItemSelection(firstItem);
         }
@@ -2550,6 +2956,7 @@
             document.getElementById("bottomActionBar").classList.remove("active");
             document.getElementById("fabUploads").classList.remove("shifted");
             document.getElementById("fileContainer").classList.remove("multi-mode");
+            updateCreateFabVisibility();
             updateSelectionVisuals();
         }
 
@@ -2979,7 +3386,7 @@
             };
         }
 
-        // --- Incremental Infinite Scroll Renderer (v10.8.1 Dynamic Highlight + Video/Star Badges + Chunked Video Stream) ---
+        // --- Incremental Infinite Scroll Renderer ---
         let activeRenderList = [];
         let activeRenderIsTrash = false;
         let renderedCount = 0;
@@ -3176,9 +3583,10 @@
 
             updateStorageBadge();
             updateSearchClearUI();
+            updateDrawerActiveState();
+            updateCreateFabVisibility();
+
             const container = document.getElementById("fileContainer");
-            const pathDisplay = document.getElementById("pathDisplay");
-            const btnBack = document.getElementById("btnBack");
             const rawQuery = document.getElementById("searchInput").value.trim();
             const query = rawQuery.toLowerCase();
             const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
@@ -3194,15 +3602,12 @@
             container.innerHTML = "";
 
             if (inTrash) {
-                btnBack.style.display = "inline-block";
                 const filteredTrash = trashHistory.filter(i => matchesTypeFilter(i));
                 const list = query
                     ? rankSearchItems(filteredTrash, query, tokens)
                     : applySortToList(filteredTrash, trashHistory, fileSortMode);
 
-                pathDisplay.innerText = query
-                    ? `Recycle Bin: "${rawQuery}" (${list.length} result${list.length === 1 ? "" : "s"})${filterTag}`
-                    : `Recycle Bin${filterTag}`;
+                renderPathBar(rawQuery, list.length, false, filterTag);
 
                 currentVisibleItems = list;
                 activeRenderList = list;
@@ -3226,13 +3631,10 @@
             const activeGlobal = isActiveGlobalSearch(query);
             let sourcePool;
             if (inStarred) {
-                btnBack.style.display = "inline-block";
                 sourcePool = fileHistory.filter(i => Boolean(i.isStarred));
             } else if (activeGlobal) {
-                btnBack.style.display = "none";
                 sourcePool = fileHistory;
             } else {
-                btnBack.style.display = currentPath === "/" ? "none" : "inline-block";
                 sourcePool = fileHistory.filter(i => (i.path || "/") === currentPath);
             }
 
@@ -3258,19 +3660,7 @@
             activeRenderList = items;
             activeRenderIsTrash = false;
 
-            const resultCountLabel = `${items.length} result${items.length === 1 ? "" : "s"}`;
-            if (inStarred) {
-                pathDisplay.innerText = query
-                    ? `★ Starred: "${rawQuery}" (${resultCountLabel})${filterTag}`
-                    : `★ Starred${filterTag}`;
-            } else if (activeGlobal) {
-                pathDisplay.innerText = `Global Search: "${rawQuery}" (${resultCountLabel})${filterTag}`;
-            } else {
-                const folderTitle = currentPath === "/" ? "Home /" : "Home" + currentPath;
-                pathDisplay.innerText = query
-                    ? `Search in ${folderTitle}: "${rawQuery}" (${resultCountLabel})${filterTag}`
-                    : `${folderTitle}${filterTag}`;
-            }
+            renderPathBar(rawQuery, items.length, activeGlobal, filterTag);
 
             if (items.length === 0) {
                 let emptyText = "This folder is empty";
@@ -3300,7 +3690,6 @@
             }
             if (inStarred) {
                 inStarred = false;
-                document.getElementById("btnStarred").classList.remove("star-active");
             }
             if (isGlobalSearch) {
                 isGlobalSearch = false;
@@ -3315,12 +3704,12 @@
             requestAnimationFrame(() => window.scrollTo(0, 0));
         }
 
-        function openFolderModal() {
+        function openFolderModal(replaceHistory = false) {
             if (inTrash) return showStatus("Exit Recycle Bin to create a folder.");
             if (inStarred) return showStatus("Exit Starred view to create a folder.");
             const inp = document.getElementById("newFolderInput");
             inp.value = "";
-            openModal("folderModal");
+            openModal("folderModal", replaceHistory);
             setTimeout(() => inp.focus(), 100);
         }
 
