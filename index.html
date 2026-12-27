@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.6</title>
+    <title>TeleCloud Drive v10.8.7</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -416,8 +416,8 @@
         .nav-next { right: 10px; }
         .nav-arrow.hidden { display: none; }
 
-        .viewer-bottom { padding: 10px 12px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; background: rgba(0,0,0,0.7); z-index: 5; transition: opacity 0.2s ease; }
-        .viewer-bottom .btn { padding: 9px 13px; font-size: 13px; }
+        .viewer-bottom { padding: 10px 10px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; background: rgba(0,0,0,0.7); z-index: 5; transition: opacity 0.2s ease; }
+        .viewer-bottom .btn { padding: 8px 11px; font-size: 12.5px; white-space: nowrap; }
         .viewer-ext-btn { background: rgba(255, 255, 255, 0.16); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2); }
         .viewer-ext-btn:active { background: rgba(255, 255, 255, 0.28); }
         .viewer-hint { text-align: center; color: #94a3b8; font-size: 11px; padding: 4px 10px; background: rgba(0,0,0,0.7); transition: opacity 0.2s ease; }
@@ -642,7 +642,7 @@
                 </div>
                 <div class="drawer-title-wrap">
                     <div class="drawer-title">TeleCloud</div>
-                    <span class="drawer-version">v10.8.6</span>
+                    <span class="drawer-version">v10.8.7</span>
                 </div>
             </div>
             <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
@@ -971,11 +971,11 @@
         </div>
         <div class="viewer-hint" id="viewerHint"></div>
         <div class="viewer-bottom">
-            <button type="button" class="btn viewer-ext-btn" id="viewerEditBtn" style="display:none;" onclick="openPhotoEditor()" title="Edit Photo"></button>
             <button type="button" class="btn viewer-ext-btn" id="viewerExternalBtn" style="display:none;" onclick="openInExternalPlayer()" title="Open in VLC / MX Player"></button>
             <button type="button" class="btn viewer-ext-btn" id="viewerCopyStreamBtn" style="display:none;" onclick="copyCurrentStreamLink()" title="Copy Stream Link for VLC / MX"></button>
-            <button class="btn btn-primary" id="viewerDownloadBtn">Download</button>
             <button class="btn btn-danger" id="viewerDeleteBtn">Move to Bin</button>
+            <button class="btn btn-primary" id="viewerDownloadBtn">Download</button>
+            <button type="button" class="btn viewer-ext-btn" id="viewerEditBtn" style="display:none;" onclick="openPhotoEditor()" title="Edit Photo"></button>
         </div>
     </div>
 
