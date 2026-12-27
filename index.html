@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.5</title>
+    <title>TeleCloud Drive v10.8.6</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -68,7 +68,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; -webkit-tap-highlight-color: transparent; }
         html, body { overflow-anchor: none; }
         body { background: var(--bg); color: var(--text); padding-bottom: 120px; min-height: 100vh; transition: background 0.2s, color 0.2s; }
-        body.move-open { overflow: hidden; }
+        body.move-open, body.editor-open { overflow: hidden; }
 
         #loginScreen { max-width: 400px; margin: 48px auto; padding: 28px 24px; background: var(--surface); border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12); width: calc(100% - 32px); }
         .brand-header { text-align: center; margin-bottom: 20px; }
@@ -428,6 +428,106 @@
             display: none;
         }
 
+        /* Samsung One UI-Style Built-in Photo Editor (v10.8.6) */
+        #photoEditorOverlay { position: fixed; inset: 0; background: #000000; color: #f8fafc; z-index: 220; display: none; flex-direction: column; user-select: none; -webkit-user-select: none; }
+        #photoEditorOverlay.open { display: flex; }
+
+        .pe-topbar { height: 56px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(12, 14, 18, 0.94); border-bottom: 1px solid rgba(255, 255, 255, 0.08); flex-shrink: 0; }
+        .pe-top-left, .pe-top-right { display: flex; align-items: center; gap: 6px; }
+        .pe-icon-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, transform 0.12s; }
+        .pe-icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+        .pe-icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.18); }
+
+        .pe-compare-btn { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #e2e8f0; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: none; transition: background 0.15s, border-color 0.15s; }
+        .pe-compare-btn.active { background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #ffffff; }
+
+        .pe-text-btn { height: 34px; padding: 0 12px; border-radius: 99px; border: none; background: transparent; color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+        .pe-text-btn:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+        .pe-text-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .pe-save-btn { height: 34px; padding: 0 18px; border-radius: 99px; border: none; background: #38bdf8; color: #090d16; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: transform 0.12s, opacity 0.15s; }
+        .pe-save-btn:active { transform: scale(0.95); }
+        .pe-save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .pe-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 18px 16px; overflow: hidden; background: #000000; touch-action: none; }
+        .pe-stage-inner { position: relative; display: none; line-height: 0; overflow: hidden; border-radius: 2px; box-shadow: 0 10px 36px rgba(0, 0, 0, 0.7); }
+        .pe-stage-inner.ready { display: block; }
+        #pePreviewCanvas { display: block; width: 100%; height: 100%; will-change: filter; }
+        #peOrigCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; z-index: 4; object-fit: contain; background: #000; }
+        #peStage.comparing #peOrigCanvas { display: block; }
+        #peStage.comparing #peCropOverlay { opacity: 0; pointer-events: none; }
+
+        .pe-compare-pill { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.86); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); padding: 4px 12px; border-radius: 99px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity 0.14s ease; z-index: 12; }
+        #peStage.comparing .pe-compare-pill { opacity: 1; }
+
+        .pe-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 0, 0, 0.85); color: #cbd5e1; font-size: 13.5px; font-weight: 600; z-index: 15; }
+        .pe-loading.hidden { display: none; }
+        .pe-spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.16); border-top-color: #38bdf8; animation: peSpin 0.8s linear infinite; }
+        @keyframes peSpin { to { transform: rotate(360deg); } }
+
+        /* Samsung One UI L-Bracket Crop Overlay */
+        #peCropOverlay { position: absolute; inset: 0; z-index: 6; touch-action: none; transition: opacity 0.14s ease; }
+        #peCropOverlay.inactive { pointer-events: none; }
+        #peCropBox { position: absolute; border: 1.5px solid rgba(255, 255, 255, 0.92); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62); cursor: move; touch-action: none; }
+        #peCropOverlay.inactive #peCropBox { border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.78); }
+        #peCropOverlay.inactive.full-frame #peCropBox { border-color: transparent; box-shadow: none; }
+
+        .pe-crop-grid { position: absolute; inset: 0; pointer-events: none; opacity: 0.38; transition: opacity 0.15s ease; }
+        #peCropBox.dragging .pe-crop-grid { opacity: 0.92; }
+        #peCropOverlay.inactive .pe-crop-grid { opacity: 0; }
+        .pe-grid-v1, .pe-grid-v2 { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.72); }
+        .pe-grid-v1 { left: 33.333%; }
+        .pe-grid-v2 { left: 66.666%; }
+        .pe-grid-h1, .pe-grid-h2 { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255, 255, 255, 0.72); }
+        .pe-grid-h1 { top: 33.333%; }
+        .pe-grid-h2 { top: 66.666%; }
+
+        .pe-corner { position: absolute; width: 38px; height: 38px; z-index: 8; touch-action: none; }
+        #peCropOverlay.inactive .pe-corner { display: none; }
+        .pe-corner::after { content: ""; position: absolute; width: 20px; height: 20px; border-color: #ffffff; border-style: solid; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.75)); }
+        .pe-corner.nw { top: -10px; left: -10px; cursor: nwse-resize; }
+        .pe-corner.nw::after { top: 8px; left: 8px; border-width: 3.5px 0 0 3.5px; border-top-left-radius: 3px; }
+        .pe-corner.ne { top: -10px; right: -10px; cursor: nesw-resize; }
+        .pe-corner.ne::after { top: 8px; right: 8px; border-width: 3.5px 3.5px 0 0; border-top-right-radius: 3px; }
+        .pe-corner.sw { bottom: -10px; left: -10px; cursor: nesw-resize; }
+        .pe-corner.sw::after { bottom: 8px; left: 8px; border-width: 0 0 3.5px 3.5px; border-bottom-left-radius: 3px; }
+        .pe-corner.se { bottom: -10px; right: -10px; cursor: nwse-resize; }
+        .pe-corner.se::after { bottom: 8px; right: 8px; border-width: 0 3.5px 3.5px 0; border-bottom-right-radius: 3px; }
+
+        /* Samsung One UI Bottom Control Dock */
+        .pe-dock { background: #101319; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: env(safe-area-inset-bottom, 0px); flex-shrink: 0; }
+        .pe-panel { display: none; padding: 14px 16px 12px; min-height: 112px; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+        .pe-panel.active { display: flex; }
+
+        .pe-ratio-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; width: 100%; max-width: 460px; }
+        .pe-pill-btn { height: 36px; padding: 0 15px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #cbd5e1; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+        .pe-pill-btn:active { transform: scale(0.95); }
+        .pe-pill-btn.active { background: #38bdf8; border-color: #38bdf8; color: #090d16; font-weight: 700; }
+
+        .pe-transform-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; max-width: 460px; }
+        .pe-circle-action { display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer; min-width: 64px; }
+        .pe-circle-icon { width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc; display: flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s, transform 0.12s; position: relative; }
+        .pe-circle-action:active .pe-circle-icon { transform: scale(0.92); background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #38bdf8; }
+        .pe-circle-action.active { color: #38bdf8; }
+        .pe-circle-action.active .pe-circle-icon { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #38bdf8; }
+        .pe-adj-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; display: none; box-shadow: 0 0 6px rgba(56, 189, 248, 0.9); }
+        .pe-circle-action.edited .pe-adj-dot { display: block; }
+
+        /* Samsung One UI Horizontal Tick-Mark Ruler Slider */
+        .pe-ruler-wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 6px; touch-action: none; }
+        .pe-ruler-meta { display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .pe-ruler-label { font-size: 12px; font-weight: 600; color: #94a3b8; }
+        .pe-ruler-val { min-width: 42px; text-align: center; padding: 2px 10px; border-radius: 99px; background: rgba(56, 189, 248, 0.16); color: #38bdf8; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .pe-ruler-track { position: relative; width: 100%; height: 42px; overflow: hidden; cursor: ew-resize; touch-action: none; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%); }
+        .pe-ruler-strip { position: absolute; top: 8px; bottom: 8px; left: 50%; width: 520px; margin-left: -260px; will-change: transform; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0 2px, transparent 2px 50px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0 1.5px, transparent 1.5px 10px); background-position: center 0, center 6px; background-size: 500px 20px, 500px 14px; background-repeat: no-repeat; }
+        .pe-ruler-zero { position: absolute; top: 0; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: #f8fafc; transform: translateX(-50%); }
+        .pe-ruler-needle { position: absolute; top: 5px; bottom: 5px; left: 50%; width: 2.5px; border-radius: 99px; background: #38bdf8; transform: translateX(-50%); pointer-events: none; box-shadow: 0 0 10px rgba(56, 189, 248, 0.85); }
+
+        .pe-adjust-tools { display: flex; align-items: center; justify-content: center; gap: 20px; width: 100%; max-width: 420px; }
+
+        .pe-tabs { display: flex; align-items: center; justify-content: space-around; border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 12px 10px; max-width: 520px; margin: 0 auto; width: 100%; }
+        .pe-tab-btn { flex: 1; border: none; background: transparent; color: #94a3b8; padding: 6px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; transition: color 0.15s, background 0.15s; }
+        .pe-tab-btn.active { color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+
         #statusBar { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-text); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 600; display: none; z-index: 300; box-shadow: 0 8px 20px rgba(0,0,0,0.28); max-width: 90%; text-align: center; }
     </style>
 </head>
@@ -542,7 +642,7 @@
                 </div>
                 <div class="drawer-title-wrap">
                     <div class="drawer-title">TeleCloud</div>
-                    <span class="drawer-version">v10.8.5</span>
+                    <span class="drawer-version">v10.8.6</span>
                 </div>
             </div>
             <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
@@ -757,6 +857,23 @@
         </div>
     </div>
 
+    <div class="modal-backdrop" id="editorSaveModal">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>Save Edited Photo</span>
+                <button type="button" class="mini-btn" onclick="closeModal('editorSaveModal')">✕</button>
+            </div>
+            <div class="modal-desc" id="editorSaveDesc">Choose how you want to save your edited photo:</div>
+            <div class="modal-list">
+                <button type="button" class="btn btn-primary btn-full" id="btnEditorSaveCopy" onclick="executeEditorSave('copy')">Save as Copy (Keep Original)</button>
+                <button type="button" class="btn btn-danger btn-full" id="btnEditorSaveReplace" onclick="executeEditorSave('replace')">Replace Original</button>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-soft" onclick="closeModal('editorSaveModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-backdrop" id="sortModal">
         <div class="modal-card">
             <div class="modal-title">
@@ -854,10 +971,149 @@
         </div>
         <div class="viewer-hint" id="viewerHint"></div>
         <div class="viewer-bottom">
+            <button type="button" class="btn viewer-ext-btn" id="viewerEditBtn" style="display:none;" onclick="openPhotoEditor()" title="Edit Photo"></button>
             <button type="button" class="btn viewer-ext-btn" id="viewerExternalBtn" style="display:none;" onclick="openInExternalPlayer()" title="Open in VLC / MX Player"></button>
             <button type="button" class="btn viewer-ext-btn" id="viewerCopyStreamBtn" style="display:none;" onclick="copyCurrentStreamLink()" title="Copy Stream Link for VLC / MX"></button>
             <button class="btn btn-primary" id="viewerDownloadBtn">Download</button>
             <button class="btn btn-danger" id="viewerDeleteBtn">Move to Bin</button>
+        </div>
+    </div>
+
+    <div id="photoEditorOverlay">
+        <div class="pe-topbar">
+            <div class="pe-top-left">
+                <button type="button" class="pe-icon-btn" onclick="requestClosePhotoEditor()" title="Close Editor">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <button type="button" class="pe-compare-btn" id="peCompareBtn" title="Press & hold to view original">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                <span>Compare</span>
+            </button>
+            <div class="pe-top-right">
+                <button type="button" class="pe-text-btn" id="peResetBtn" onclick="resetPhotoEditor()" disabled>Reset</button>
+                <button type="button" class="pe-save-btn" id="peSaveBtn" onclick="openEditorSaveModal()" disabled>Save</button>
+            </div>
+        </div>
+
+        <div class="pe-stage" id="peStage">
+            <div class="pe-compare-pill">Original</div>
+            <div class="pe-loading hidden" id="peLoading">
+                <div class="pe-spinner"></div>
+                <div id="peLoadingText">Loading photo...</div>
+            </div>
+            <div class="pe-stage-inner" id="peStageInner">
+                <canvas id="pePreviewCanvas"></canvas>
+                <canvas id="peOrigCanvas"></canvas>
+                <div id="peCropOverlay">
+                    <div id="peCropBox">
+                        <div class="pe-crop-grid">
+                            <div class="pe-grid-v1"></div>
+                            <div class="pe-grid-v2"></div>
+                            <div class="pe-grid-h1"></div>
+                            <div class="pe-grid-h2"></div>
+                        </div>
+                        <div class="pe-corner nw" data-handle="nw"></div>
+                        <div class="pe-corner ne" data-handle="ne"></div>
+                        <div class="pe-corner sw" data-handle="sw"></div>
+                        <div class="pe-corner se" data-handle="se"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pe-dock">
+            <div class="pe-panel active" id="pePanelCrop">
+                <div class="pe-ratio-row" id="peRatioRow">
+                    <button type="button" class="pe-pill-btn active" data-ratio="free" onclick="setEditorCropRatio('free')">Free</button>
+                    <button type="button" class="pe-pill-btn" data-ratio="orig" onclick="setEditorCropRatio('orig')">Original</button>
+                    <button type="button" class="pe-pill-btn" data-ratio="1:1" onclick="setEditorCropRatio('1:1')">1:1</button>
+                    <button type="button" class="pe-pill-btn" data-ratio="4:3" onclick="setEditorCropRatio('4:3')">4:3</button>
+                    <button type="button" class="pe-pill-btn" data-ratio="16:9" onclick="setEditorCropRatio('16:9')">16:9</button>
+                </div>
+            </div>
+
+            <div class="pe-panel" id="pePanelTransform">
+                <div class="pe-transform-row">
+                    <button type="button" class="pe-circle-action" onclick="editorRotate(-90)">
+                        <div class="pe-circle-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                        </div>
+                        <span>Rotate L</span>
+                    </button>
+                    <button type="button" class="pe-circle-action" onclick="editorRotate(90)">
+                        <div class="pe-circle-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                        </div>
+                        <span>Rotate R</span>
+                    </button>
+                    <button type="button" class="pe-circle-action" id="peFlipHBtn" onclick="editorFlip('h')">
+                        <div class="pe-circle-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m8 7-5 5 5 5V7Z"/><path d="m16 7 5 5-5 5V7Z"/></svg>
+                        </div>
+                        <span>Flip H</span>
+                    </button>
+                    <button type="button" class="pe-circle-action" id="peFlipVBtn" onclick="editorFlip('v')">
+                        <div class="pe-circle-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="m7 8 5-5 5 5H7Z"/><path d="m7 16 5 5 5-5H7Z"/></svg>
+                        </div>
+                        <span>Flip V</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pe-panel" id="pePanelAdjust">
+                <div class="pe-ruler-wrap" id="peRulerWrap">
+                    <div class="pe-ruler-meta">
+                        <span class="pe-ruler-label" id="peSliderLabel">Brightness</span>
+                        <span class="pe-ruler-val" id="peSliderVal">0</span>
+                    </div>
+                    <div class="pe-ruler-track" id="peRulerTrack" title="Drag to adjust • Double-tap to reset">
+                        <div class="pe-ruler-strip" id="peRulerStrip">
+                            <div class="pe-ruler-zero"></div>
+                        </div>
+                        <div class="pe-ruler-needle"></div>
+                    </div>
+                </div>
+                <div class="pe-adjust-tools">
+                    <button type="button" class="pe-circle-action active" id="peAdjBrightness" onclick="selectEditorAdjust('brightness')">
+                        <div class="pe-circle-icon">
+                            <span class="pe-adj-dot"></span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                        </div>
+                        <span>Brightness</span>
+                    </button>
+                    <button type="button" class="pe-circle-action" id="peAdjContrast" onclick="selectEditorAdjust('contrast')">
+                        <div class="pe-circle-icon">
+                            <span class="pe-adj-dot"></span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18V3Z" fill="currentColor"/></svg>
+                        </div>
+                        <span>Contrast</span>
+                    </button>
+                    <button type="button" class="pe-circle-action" id="peAdjSaturation" onclick="selectEditorAdjust('saturation')">
+                        <div class="pe-circle-icon">
+                            <span class="pe-adj-dot"></span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                        </div>
+                        <span>Saturation</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pe-tabs">
+                <button type="button" class="pe-tab-btn active" id="peTabCrop" onclick="switchEditorTab('crop')">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+                    <span>Crop</span>
+                </button>
+                <button type="button" class="pe-tab-btn" id="peTabTransform" onclick="switchEditorTab('transform')">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    <span>Transform</span>
+                </button>
+                <button type="button" class="pe-tab-btn" id="peTabAdjust" onclick="switchEditorTab('adjust')">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+                    <span>Adjust</span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -985,6 +1241,10 @@
         let moveRenderFilesList = [];
         let moveRenderedFilesCount = 0;
         let moveScrollSentinelEl = null;
+
+        // Samsung One UI-Style Built-in Photo Editor State (v10.8.6)
+        let isEditorOpen = false;
+        let editorSaving = false;
 
         const legacySort = localStorage.getItem("td_sort") || "newest";
         let folderSortMode = localStorage.getItem("td_sort_folders") || legacySort;
@@ -1154,6 +1414,7 @@
             info: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
             trash: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
             rename: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>`,
+            edit: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
             scissors: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`,
             restore: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>`,
             star: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
@@ -1507,6 +1768,21 @@
             }
         }
 
+        async function deleteThumbFromCache(thumbId) {
+            if (!thumbId) return;
+            if (thumbObjectUrls.has(thumbId)) {
+                const prev = thumbObjectUrls.get(thumbId);
+                if (prev) { try { URL.revokeObjectURL(prev); } catch (e) {} }
+                thumbObjectUrls.delete(thumbId);
+            }
+            blackThumbIds.delete(thumbId);
+            try {
+                const db = await openThumbDB();
+                const tx = db.transaction(THUMB_STORE, "readwrite");
+                tx.objectStore(THUMB_STORE).delete(thumbId);
+            } catch (e) {}
+        }
+
         async function getCachedThumbUrl(thumbId) {
             if (!thumbId) return null;
             const memUrl = getMemoryThumbUrl(thumbId);
@@ -1655,7 +1931,7 @@
         });
 
         window.addEventListener("beforeunload", (e) => {
-            if (isSyncing || uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting")) {
+            if (isSyncing || editorSaving || uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting")) {
                 e.preventDefault();
                 e.returnValue = "";
             }
@@ -1717,6 +1993,7 @@
                 if (el) el.classList.remove("open");
                 return;
             }
+            if (isEditorOpen) { handleEditorPopstate(); return; }
             if (isMoveOverlayOpen) { handleMovePopstate(); return; }
             if (isDrawerOpen) { closeDrawerInternal(); return; }
             if (isFabOpen) { closeFabMenuInternal(); return; }
@@ -1788,6 +2065,10 @@
         }
 
         function isImageFile(name = "") { return /\.(jpg|jpeg|png|webp|gif)$/i.test(name); }
+        function isEditableImageFile(item) {
+            if (!item || item.type === "folder" || item.isChunked || !item.fileId) return false;
+            return /\.(jpg|jpeg|png|webp)$/i.test(item.name || "");
+        }
         function isVideoFile(name = "") { return /\.(mp4|mkv|avi|mov|webm)$/i.test(name); }
         function isPdfFile(name = "") { return /\.pdf$/i.test(name); }
         function isAudioFile(name = "") { return /\.(mp3|wav|ogg|m4a|aac|flac|opus)$/i.test(name); }
@@ -2370,7 +2651,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.8.5 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8.6 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -2563,7 +2844,7 @@
             return list;
         }
 
-        // --- Typo-Tolerant Fuzzy Search + Global Toggle + Filters + Recent & Starred (v10.8.5) ---
+        // --- Typo-Tolerant Fuzzy Search + Global Toggle + Filters + Recent & Starred (v10.8.5+) ---
         function getMaxTyposForLen(len) {
             if (len <= 2) return 0;
             if (len <= 5) return 1;
@@ -2616,7 +2897,6 @@
                 if (dist < best) best = dist;
                 if (best === 1) return 1;
 
-                // Allow prefix typo match for 4+ char tokens (e.g. "scrensh" -> "screenshots", "vido" -> "videos")
                 if (tok.length >= 4 && w.length > tok.length) {
                     const p1 = w.slice(0, tok.length);
                     dist = damerauLevenshteinBounded(tok, p1, Math.min(maxDist, best - 1));
@@ -2755,7 +3035,6 @@
                 return 200;
             }
 
-            // Typo-tolerant fuzzy fallback (exact matches always rank above fuzzy matches)
             let totalDist = 0;
             for (let i = 0; i < tokens.length; i++) {
                 const tok = tokens[i];
@@ -3105,6 +3384,9 @@
             if (isDesktop() !== lastWasDesktop) {
                 lastWasDesktop = isDesktop();
                 updateViewUI();
+            }
+            if (isEditorOpen && typeof layoutPhotoEditorStage === "function") {
+                layoutPhotoEditorStage();
             }
         });
 
@@ -3756,7 +4038,6 @@
                 return;
             }
 
-            // Cached-only lookup from IndexedDB (never fetches from network/Worker inside Move picker)
             getCachedThumbUrl(thumbId).then(cachedUrl => {
                 if (!cachedUrl || !thumb.isConnected) return;
                 const img = document.createElement("img");
@@ -5316,6 +5597,13 @@
             }
         }
 
+        function setViewerEditButton(visible) {
+            const editBtn = document.getElementById("viewerEditBtn");
+            if (!editBtn) return;
+            editBtn.style.display = visible ? "inline-flex" : "none";
+            if (visible) editBtn.innerHTML = `${ICONS.edit}<span>Edit</span>`;
+        }
+
         function openInExternalPlayer() {
             if (!currentVideoStreamUrl) {
                 return showStatus("Stream link is still preparing. Try again in a second.");
@@ -5430,6 +5718,7 @@
             resetZoom();
 
             const item = currentMediaList[idx];
+            setViewerEditButton(isEditableImageFile(item));
             document.getElementById("viewerTitle").innerText = item.name;
             document.getElementById("viewerCounter").innerText = `${idx + 1} / ${currentMediaList.length}`;
             document.getElementById("btnPrevMedia").classList.toggle("hidden", idx === 0);
@@ -5621,12 +5910,979 @@
             currentVideoStreamUrl = "";
             currentVideoName = "";
             setExternalPlayerButtons(false);
+            setViewerEditButton(false);
             const mv = document.getElementById("mediaViewer");
             mv.classList.remove("open", "ui-hidden");
             document.getElementById("viewerContent").innerHTML = "";
             viewerPreloadMap.clear();
             resetZoom();
         }
+
+        // --- Samsung One UI-Style Built-in Photo Editor Engine (v10.8.6) ---
+        const PE_PREVIEW_MAX_DIM = 1920;
+        const PE_MAX_EXPORT_BYTES = 18.5 * 1024 * 1024;
+        const PE_RULER_PX_PER_UNIT = 5;
+        let peCanvasFilterSupported = null;
+
+        const peState = {
+            item: null,
+            origBlob: null,
+            origWidth: 0,
+            origHeight: 0,
+            previewSource: null,
+            activeTab: "crop",
+            activeAdjust: "brightness",
+            rotation: 0,
+            flipH: false,
+            flipV: false,
+            brightness: 0,
+            contrast: 0,
+            saturation: 0,
+            cropRatio: "free",
+            crop: { x: 0, y: 0, w: 1, h: 1 },
+            displayW: 0,
+            displayH: 0,
+            loadSeq: 0
+        };
+
+        function checkCanvasFilterSupport() {
+            if (peCanvasFilterSupported !== null) return peCanvasFilterSupported;
+            try {
+                const c = document.createElement("canvas");
+                c.width = 2; c.height = 2;
+                const ctx = c.getContext("2d", { willReadFrequently: true });
+                if (!ctx || typeof ctx.filter !== "string") {
+                    peCanvasFilterSupported = false;
+                    return false;
+                }
+                ctx.filter = "brightness(1.5)";
+                ctx.fillStyle = "rgb(100,100,100)";
+                ctx.fillRect(0, 0, 2, 2);
+                const px = ctx.getImageData(0, 0, 1, 1).data[0];
+                c.width = 0; c.height = 0;
+                peCanvasFilterSupported = px > 120;
+            } catch (e) {
+                peCanvasFilterSupported = false;
+            }
+            return peCanvasFilterSupported;
+        }
+
+        function getEditorFilterNumbers() {
+            const b = 1 + peState.brightness / 100;
+            const c = 1 + peState.contrast / 100;
+            const s = 1 + peState.saturation / 50;
+            return { b, c, s };
+        }
+
+        function getEditorFilterString() {
+            if (peState.brightness === 0 && peState.contrast === 0 && peState.saturation === 0) return "none";
+            const { b, c, s } = getEditorFilterNumbers();
+            return `brightness(${b.toFixed(3)}) contrast(${c.toFixed(3)}) saturate(${s.toFixed(3)})`;
+        }
+
+        function applyPixelAdjustmentsFallback(ctx, w, h, b, c, s) {
+            if (Math.abs(b - 1) < 0.001 && Math.abs(c - 1) < 0.001 && Math.abs(s - 1) < 0.001) return;
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+                let r = d[i] * b;
+                let g = d[i + 1] * b;
+                let bl = d[i + 2] * b;
+
+                r = (r - 128) * c + 128;
+                g = (g - 128) * c + 128;
+                bl = (bl - 128) * c + 128;
+
+                if (Math.abs(s - 1) > 0.001) {
+                    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+                    r = lum + (r - lum) * s;
+                    g = lum + (g - lum) * s;
+                    bl = lum + (bl - lum) * s;
+                }
+
+                d[i] = r < 0 ? 0 : (r > 255 ? 255 : r);
+                d[i + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
+                d[i + 2] = bl < 0 ? 0 : (bl > 255 ? 255 : bl);
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        function isEditorDirty() {
+            const c = peState.crop;
+            return (
+                peState.rotation !== 0 ||
+                peState.flipH ||
+                peState.flipV ||
+                peState.brightness !== 0 ||
+                peState.contrast !== 0 ||
+                peState.saturation !== 0 ||
+                c.x > 0.002 ||
+                c.y > 0.002 ||
+                c.w < 0.998 ||
+                c.h < 0.998
+            );
+        }
+
+        function setEditorLoading(visible, text = "Loading photo...") {
+            const el = document.getElementById("peLoading");
+            const txt = document.getElementById("peLoadingText");
+            if (txt) txt.innerText = text;
+            if (el) el.classList.toggle("hidden", !visible);
+        }
+
+        function updateEditorButtonsUI() {
+            const dirty = isEditorDirty();
+            const hasImage = Boolean(peState.previewSource);
+            const resetBtn = document.getElementById("peResetBtn");
+            const saveBtn = document.getElementById("peSaveBtn");
+            const cmpBtn = document.getElementById("peCompareBtn");
+            if (resetBtn) resetBtn.disabled = !dirty || editorSaving;
+            if (saveBtn) saveBtn.disabled = !dirty || !hasImage || editorSaving;
+            if (cmpBtn) cmpBtn.style.visibility = (dirty && hasImage) ? "visible" : "hidden";
+
+            const fh = document.getElementById("peFlipHBtn");
+            const fv = document.getElementById("peFlipVBtn");
+            if (fh) fh.classList.toggle("active", peState.flipH);
+            if (fv) fv.classList.toggle("active", peState.flipV);
+
+            const bBtn = document.getElementById("peAdjBrightness");
+            const cBtn = document.getElementById("peAdjContrast");
+            const sBtn = document.getElementById("peAdjSaturation");
+            if (bBtn) {
+                bBtn.classList.toggle("active", peState.activeAdjust === "brightness");
+                bBtn.classList.toggle("edited", peState.brightness !== 0);
+            }
+            if (cBtn) {
+                cBtn.classList.toggle("active", peState.activeAdjust === "contrast");
+                cBtn.classList.toggle("edited", peState.contrast !== 0);
+            }
+            if (sBtn) {
+                sBtn.classList.toggle("active", peState.activeAdjust === "saturation");
+                sBtn.classList.toggle("edited", peState.saturation !== 0);
+            }
+
+            document.querySelectorAll("#peRatioRow .pe-pill-btn").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.ratio === peState.cropRatio);
+            });
+        }
+
+        function updateEditorSliderUI() {
+            const names = { brightness: "Brightness", contrast: "Contrast", saturation: "Saturation" };
+            const val = peState[peState.activeAdjust] || 0;
+            const lbl = document.getElementById("peSliderLabel");
+            const valEl = document.getElementById("peSliderVal");
+            const strip = document.getElementById("peRulerStrip");
+            if (lbl) lbl.innerText = names[peState.activeAdjust] || "Adjust";
+            if (valEl) valEl.innerText = val > 0 ? `+${val}` : String(val);
+            if (strip) strip.style.transform = `translate3d(${-val * PE_RULER_PX_PER_UNIT}px, 0, 0)`;
+
+            const canvas = document.getElementById("pePreviewCanvas");
+            if (canvas) canvas.style.filter = getEditorFilterString();
+            updateEditorButtonsUI();
+        }
+
+        function getRotatedPreviewDims() {
+            if (!peState.previewSource) return { w: 1, h: 1 };
+            const sw = peState.previewSource.width;
+            const sh = peState.previewSource.height;
+            return (peState.rotation % 180 === 90) ? { w: sh, h: sw } : { w: sw, h: sh };
+        }
+
+        function drawEditorPreviewCanvas() {
+            const src = peState.previewSource;
+            const canvas = document.getElementById("pePreviewCanvas");
+            if (!src || !canvas) return;
+            const { w, h } = getRotatedPreviewDims();
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, w, h);
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.scale(peState.flipH ? -1 : 1, peState.flipV ? -1 : 1);
+            if (peState.rotation) ctx.rotate((peState.rotation * Math.PI) / 180);
+            ctx.drawImage(src, -src.width / 2, -src.height / 2, src.width, src.height);
+            ctx.restore();
+            canvas.style.filter = getEditorFilterString();
+        }
+
+        function renderEditorCropBox() {
+            const overlay = document.getElementById("peCropOverlay");
+            const box = document.getElementById("peCropBox");
+            if (!overlay || !box || !peState.displayW || !peState.displayH) return;
+            const c = peState.crop;
+            const isFull = c.x <= 0.002 && c.y <= 0.002 && c.w >= 0.998 && c.h >= 0.998;
+            overlay.classList.toggle("inactive", peState.activeTab !== "crop");
+            overlay.classList.toggle("full-frame", isFull);
+
+            box.style.left = `${(c.x * peState.displayW).toFixed(2)}px`;
+            box.style.top = `${(c.y * peState.displayH).toFixed(2)}px`;
+            box.style.width = `${(c.w * peState.displayW).toFixed(2)}px`;
+            box.style.height = `${(c.h * peState.displayH).toFixed(2)}px`;
+        }
+
+        function layoutPhotoEditorStage() {
+            const stage = document.getElementById("peStage");
+            const inner = document.getElementById("peStageInner");
+            if (!stage || !inner || !peState.previewSource) return;
+
+            const padX = 32;
+            const padY = 36;
+            const availW = Math.max(120, stage.clientWidth - padX);
+            const availH = Math.max(120, stage.clientHeight - padY);
+            const { w, h } = getRotatedPreviewDims();
+            const scale = Math.min(availW / w, availH / h);
+            peState.displayW = Math.max(1, Math.round(w * scale));
+            peState.displayH = Math.max(1, Math.round(h * scale));
+
+            inner.style.width = `${peState.displayW}px`;
+            inner.style.height = `${peState.displayH}px`;
+            inner.classList.add("ready");
+            renderEditorCropBox();
+        }
+
+        function switchEditorTab(tab) {
+            peState.activeTab = tab;
+            const map = { crop: "peTabCrop", transform: "peTabTransform", adjust: "peTabAdjust" };
+            const pMap = { crop: "pePanelCrop", transform: "pePanelTransform", adjust: "pePanelAdjust" };
+            Object.keys(map).forEach(k => {
+                const tEl = document.getElementById(map[k]);
+                const pEl = document.getElementById(pMap[k]);
+                if (tEl) tEl.classList.toggle("active", k === tab);
+                if (pEl) pEl.classList.toggle("active", k === tab);
+            });
+            renderEditorCropBox();
+            requestAnimationFrame(() => layoutPhotoEditorStage());
+        }
+
+        function selectEditorAdjust(key) {
+            peState.activeAdjust = key;
+            updateEditorSliderUI();
+        }
+
+        function getTargetCropRatioValue(ratioKey) {
+            if (ratioKey === "1:1") return 1;
+            if (ratioKey === "4:3") return 4 / 3;
+            if (ratioKey === "16:9") return 16 / 9;
+            if (ratioKey === "orig") {
+                const { w, h } = getRotatedPreviewDims();
+                return w / h;
+            }
+            return 0;
+        }
+
+        function setEditorCropRatio(ratioKey) {
+            peState.cropRatio = ratioKey;
+            const r = getTargetCropRatioValue(ratioKey);
+            if (r > 0 && peState.displayW > 0 && peState.displayH > 0) {
+                const W = peState.displayW;
+                const H = peState.displayH;
+                let bw = W;
+                let bh = bw / r;
+                if (bh > H) {
+                    bh = H;
+                    bw = bh * r;
+                }
+                peState.crop = {
+                    x: (W - bw) / (2 * W),
+                    y: (H - bh) / (2 * H),
+                    w: bw / W,
+                    h: bh / H
+                };
+            }
+            renderEditorCropBox();
+            updateEditorButtonsUI();
+        }
+
+        function editorRotate(delta) {
+            if (!peState.previewSource || editorSaving) return;
+            peState.rotation = (peState.rotation + delta + 360) % 360;
+            const tmp = peState.flipH;
+            peState.flipH = peState.flipV;
+            peState.flipV = tmp;
+            peState.crop = { x: 0, y: 0, w: 1, h: 1 };
+            peState.cropRatio = "free";
+            drawEditorPreviewCanvas();
+            layoutPhotoEditorStage();
+            updateEditorButtonsUI();
+        }
+
+        function editorFlip(axis) {
+            if (!peState.previewSource || editorSaving) return;
+            if (axis === "h") peState.flipH = !peState.flipH;
+            else peState.flipV = !peState.flipV;
+            peState.crop = { x: 0, y: 0, w: 1, h: 1 };
+            peState.cropRatio = "free";
+            drawEditorPreviewCanvas();
+            layoutPhotoEditorStage();
+            updateEditorButtonsUI();
+        }
+
+        function resetPhotoEditor() {
+            if (editorSaving) return;
+            peState.rotation = 0;
+            peState.flipH = false;
+            peState.flipV = false;
+            peState.brightness = 0;
+            peState.contrast = 0;
+            peState.saturation = 0;
+            peState.cropRatio = "free";
+            peState.crop = { x: 0, y: 0, w: 1, h: 1 };
+            drawEditorPreviewCanvas();
+            layoutPhotoEditorStage();
+            updateEditorSliderUI();
+        }
+
+        function decodeBlobToImage(blob) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error("Image decode failed"));
+                };
+                img.src = url;
+            });
+        }
+
+        async function fetchCorsSafeImageBlob(item) {
+            if (isPrivateMode()) {
+                const res = await fetchPrivateFile(item.fileId, item.name || "photo.jpg");
+                if (!res.ok) throw new Error("Fetch failed");
+                return await res.blob();
+            }
+            const tgUrl = await getTelegramDirectUrl(item.fileId);
+            if (!tgUrl) throw new Error("Telegram URL unavailable");
+            const res = await fetch(buildWorkerUrl(tgUrl, item.name || "photo.jpg", false));
+            if (!res.ok) throw new Error("Worker fetch failed");
+            return await res.blob();
+        }
+
+        function cleanupPhotoEditorResources() {
+            peState.loadSeq++;
+            peState.item = null;
+            peState.origBlob = null;
+            peState.origWidth = 0;
+            peState.origHeight = 0;
+            if (peState.previewSource) {
+                peState.previewSource.width = 0;
+                peState.previewSource.height = 0;
+                peState.previewSource = null;
+            }
+            const pc = document.getElementById("pePreviewCanvas");
+            if (pc) { pc.width = 0; pc.height = 0; pc.style.filter = "none"; }
+            const oc = document.getElementById("peOrigCanvas");
+            if (oc) { oc.width = 0; oc.height = 0; }
+            const inner = document.getElementById("peStageInner");
+            if (inner) inner.classList.remove("ready");
+            const stage = document.getElementById("peStage");
+            if (stage) stage.classList.remove("comparing");
+        }
+
+        async function openPhotoEditor() {
+            const item = currentMediaList[currentMediaIndex];
+            if (!isEditableImageFile(item)) return showStatus("This file cannot be edited.");
+            if (isEditorOpen) return;
+
+            cleanupPhotoEditorResources();
+            peState.item = item;
+            peState.activeTab = "crop";
+            peState.activeAdjust = "brightness";
+            peState.rotation = 0;
+            peState.flipH = false;
+            peState.flipV = false;
+            peState.brightness = 0;
+            peState.contrast = 0;
+            peState.saturation = 0;
+            peState.cropRatio = "free";
+            peState.crop = { x: 0, y: 0, w: 1, h: 1 };
+            editorSaving = false;
+
+            const seq = ++peState.loadSeq;
+            isEditorOpen = true;
+            document.body.classList.add("editor-open");
+            document.getElementById("photoEditorOverlay").classList.add("open");
+            history.pushState({ view: "editor" }, "");
+            switchEditorTab("crop");
+            updateEditorSliderUI();
+            setEditorLoading(true, "Loading photo...");
+
+            try {
+                const blob = await fetchCorsSafeImageBlob(item);
+                if (!isEditorOpen || peState.loadSeq !== seq) return;
+                const img = await decodeBlobToImage(blob);
+                if (!isEditorOpen || peState.loadSeq !== seq) return;
+
+                peState.origBlob = blob;
+                peState.origWidth = img.naturalWidth || img.width;
+                peState.origHeight = img.naturalHeight || img.height;
+
+                const maxEdge = Math.max(peState.origWidth, peState.origHeight);
+                const scale = maxEdge > PE_PREVIEW_MAX_DIM ? (PE_PREVIEW_MAX_DIM / maxEdge) : 1;
+                const pw = Math.max(1, Math.round(peState.origWidth * scale));
+                const ph = Math.max(1, Math.round(peState.origHeight * scale));
+
+                const off = document.createElement("canvas");
+                off.width = pw;
+                off.height = ph;
+                off.getContext("2d").drawImage(img, 0, 0, pw, ph);
+                peState.previewSource = off;
+
+                const origCanvas = document.getElementById("peOrigCanvas");
+                origCanvas.width = pw;
+                origCanvas.height = ph;
+                origCanvas.getContext("2d").drawImage(off, 0, 0);
+
+                drawEditorPreviewCanvas();
+                setEditorLoading(false);
+                requestAnimationFrame(() => {
+                    layoutPhotoEditorStage();
+                    updateEditorButtonsUI();
+                });
+            } catch (e) {
+                if (!isEditorOpen || peState.loadSeq !== seq) return;
+                setEditorLoading(false);
+                showStatus("Could not load photo for editing.");
+                closePhotoEditor(true);
+            }
+        }
+
+        function closePhotoEditorInternal() {
+            isEditorOpen = false;
+            editorSaving = false;
+            setEditorLoading(false);
+            const ov = document.getElementById("photoEditorOverlay");
+            if (ov) ov.classList.remove("open");
+            document.body.classList.remove("editor-open");
+            cleanupPhotoEditorResources();
+        }
+
+        function closePhotoEditor(popHistory = true) {
+            if (!isEditorOpen) return;
+            const hadEditorState = Boolean(history.state && history.state.view === "editor");
+            closePhotoEditorInternal();
+            if (popHistory && hadEditorState) {
+                ignoreNextPopstate++;
+                history.back();
+            }
+        }
+
+        function confirmDiscardEditor(fromPopstate = false) {
+            document.getElementById("confirmTitle").innerText = "Discard Changes?";
+            document.getElementById("confirmDesc").innerText = "Your unsaved photo edits will be lost.";
+            const btn = document.getElementById("confirmOkBtn");
+            btn.innerText = "Discard";
+            btn.className = "btn btn-danger";
+            btn.onclick = () => {
+                closeModalInternal("confirmModal");
+                closePhotoEditorInternal();
+                ignoreNextPopstate++;
+                history.go(-2);
+            };
+            if (fromPopstate) {
+                history.pushState({ view: "editor" }, "");
+            }
+            openModal("confirmModal", false);
+        }
+
+        function requestClosePhotoEditor() {
+            if (!isEditorOpen) return;
+            if (editorSaving) return showStatus("Please wait, saving edited photo...");
+            if (isEditorDirty()) {
+                confirmDiscardEditor(false);
+            } else {
+                closePhotoEditor(true);
+            }
+        }
+
+        function handleEditorPopstate() {
+            if (editorSaving) {
+                history.pushState({ view: "editor" }, "");
+                showStatus("Please wait, saving edited photo...");
+                return;
+            }
+            if (isEditorDirty()) {
+                confirmDiscardEditor(true);
+                return;
+            }
+            closePhotoEditorInternal();
+        }
+
+        function openEditorSaveModal() {
+            if (!isEditorOpen || editorSaving || !peState.previewSource || !isEditorDirty()) return;
+            const name = peState.item ? peState.item.name : "photo";
+            document.getElementById("editorSaveDesc").innerText = `Choose how to save changes to "${name}":`;
+            openModal("editorSaveModal");
+        }
+
+        function canvasToBlobAsync(canvas, mime, quality) {
+            return new Promise((resolve) => {
+                try {
+                    canvas.toBlob(blob => resolve(blob || null), mime, quality);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        function replaceFileExtension(name, newExt) {
+            const dot = name.lastIndexOf(".");
+            return dot > 0 ? name.slice(0, dot) + newExt : name + newExt;
+        }
+
+        function getEditedCopyName(originalName, folderPath, overrideExt = "") {
+            const dot = originalName.lastIndexOf(".");
+            const base = dot > 0 ? originalName.slice(0, dot) : originalName;
+            const ext = overrideExt || (dot > 0 ? originalName.slice(dot) : ".jpg");
+            const existing = new Set();
+            fileHistory.forEach(it => {
+                if (it.type !== "folder" && (it.path || "/") === folderPath && it.name) {
+                    existing.add(it.name.toLowerCase());
+                }
+            });
+            let candidate = `${base} (edited)${ext}`;
+            let n = 2;
+            while (existing.has(candidate.toLowerCase())) {
+                candidate = `${base} (edited ${n})${ext}`;
+                n++;
+            }
+            return candidate;
+        }
+
+        async function renderFullResEditedExport(item) {
+            const fullImg = await decodeBlobToImage(peState.origBlob);
+            const origW = fullImg.naturalWidth || peState.origWidth;
+            const origH = fullImg.naturalHeight || peState.origHeight;
+            const rotW = (peState.rotation % 180 === 90) ? origH : origW;
+            const rotH = (peState.rotation % 180 === 90) ? origW : origH;
+
+            const sxFull = Math.round(peState.crop.x * rotW);
+            const syFull = Math.round(peState.crop.y * rotH);
+            const swFull = Math.max(1, Math.round(peState.crop.w * rotW));
+            const shFull = Math.max(1, Math.round(peState.crop.h * rotH));
+
+            const maxSide = Math.max(swFull, shFull);
+            const scalesToTry = [1];
+            if (maxSide > 3072) scalesToTry.push(3072 / maxSide);
+            if (maxSide > 2048) scalesToTry.push(2048 / maxSide);
+
+            const lowerName = (item.name || "photo.jpg").toLowerCase();
+            const isPng = lowerName.endsWith(".png");
+            const isWebp = lowerName.endsWith(".webp");
+            const filterStr = getEditorFilterString();
+            const hasAdjust = filterStr !== "none";
+            const useCtxFilter = hasAdjust && checkCanvasFilterSupport();
+            const { b, c, s } = getEditorFilterNumbers();
+
+            for (let attempt = 0; attempt < scalesToTry.length; attempt++) {
+                const sc = scalesToTry[attempt];
+                const outW = Math.max(1, Math.round(swFull * sc));
+                const outH = Math.max(1, Math.round(shFull * sc));
+                const canvas = document.createElement("canvas");
+                try {
+                    canvas.width = outW;
+                    canvas.height = outH;
+                    const ctx = canvas.getContext("2d", { willReadFrequently: hasAdjust && !useCtxFilter });
+                    if (!ctx) continue;
+
+                    ctx.save();
+                    if (useCtxFilter) ctx.filter = filterStr;
+                    ctx.scale(sc, sc);
+                    ctx.translate(-sxFull, -syFull);
+                    ctx.translate(rotW / 2, rotH / 2);
+                    ctx.scale(peState.flipH ? -1 : 1, peState.flipV ? -1 : 1);
+                    if (peState.rotation) ctx.rotate((peState.rotation * Math.PI) / 180);
+                    ctx.drawImage(fullImg, -origW / 2, -origH / 2, origW, origH);
+                    ctx.restore();
+
+                    if (hasAdjust && !useCtxFilter) {
+                        applyPixelAdjustmentsFallback(ctx, outW, outH, b, c, s);
+                    }
+
+                    // Generate 320px thumbnail directly from export canvas before releasing it
+                    const tScale = Math.min(320 / outW, 320 / outH, 1);
+                    const tCanvas = document.createElement("canvas");
+                    tCanvas.width = Math.max(1, Math.round(outW * tScale));
+                    tCanvas.height = Math.max(1, Math.round(outH * tScale));
+                    tCanvas.getContext("2d").drawImage(canvas, 0, 0, tCanvas.width, tCanvas.height);
+                    const thumbBlob = await canvasToBlobAsync(tCanvas, "image/jpeg", 0.74);
+                    tCanvas.width = 0; tCanvas.height = 0;
+
+                    let finalBlob = null;
+                    let finalExt = "";
+
+                    if (isPng) {
+                        finalBlob = await canvasToBlobAsync(canvas, "image/png");
+                        if (!finalBlob || finalBlob.size > PE_MAX_EXPORT_BYTES) {
+                            const webpTry = await canvasToBlobAsync(canvas, "image/webp", 0.95);
+                            if (webpTry && webpTry.type === "image/webp" && webpTry.size <= PE_MAX_EXPORT_BYTES) {
+                                finalBlob = webpTry;
+                                finalExt = ".webp";
+                            } else {
+                                for (const q of [0.95, 0.92, 0.88, 0.82]) {
+                                    const jpgTry = await canvasToBlobAsync(canvas, "image/jpeg", q);
+                                    if (jpgTry) {
+                                        finalBlob = jpgTry;
+                                        finalExt = ".jpg";
+                                        if (jpgTry.size <= PE_MAX_EXPORT_BYTES) break;
+                                    }
+                                }
+                            }
+                        }
+                    } else if (isWebp) {
+                        for (const q of [0.95, 0.92, 0.88]) {
+                            const webpTry = await canvasToBlobAsync(canvas, "image/webp", q);
+                            if (webpTry && webpTry.type === "image/webp") {
+                                finalBlob = webpTry;
+                                if (webpTry.size <= PE_MAX_EXPORT_BYTES) break;
+                            } else {
+                                break;
+                            }
+                        }
+                        if (!finalBlob || finalBlob.size > PE_MAX_EXPORT_BYTES) {
+                            for (const q of [0.95, 0.92, 0.88, 0.82]) {
+                                const jpgTry = await canvasToBlobAsync(canvas, "image/jpeg", q);
+                                if (jpgTry) {
+                                    finalBlob = jpgTry;
+                                    finalExt = ".jpg";
+                                    if (jpgTry.size <= PE_MAX_EXPORT_BYTES) break;
+                                }
+                            }
+                        }
+                    } else {
+                        for (const q of [0.95, 0.92, 0.88, 0.82]) {
+                            const jpgTry = await canvasToBlobAsync(canvas, "image/jpeg", q);
+                            if (jpgTry) {
+                                finalBlob = jpgTry;
+                                if (jpgTry.size <= PE_MAX_EXPORT_BYTES) break;
+                            }
+                        }
+                    }
+
+                    canvas.width = 0; canvas.height = 0;
+                    if (finalBlob && finalBlob.size > 0 && finalBlob.size <= PE_MAX_EXPORT_BYTES) {
+                        return { finalBlob, thumbBlob, finalExt };
+                    }
+                } catch (e) {
+                    canvas.width = 0; canvas.height = 0;
+                }
+            }
+            throw new Error("Export failed or exceeds 19 MB single-file limit");
+        }
+
+        async function executeEditorSave(mode) {
+            if (!isEditorOpen || editorSaving || !peState.item || !peState.origBlob) return;
+            closeModal("editorSaveModal");
+
+            const item = peState.item;
+            editorSaving = true;
+            updateEditorButtonsUI();
+            setEditorLoading(true, "Rendering full resolution...");
+            acquireWakeLock();
+
+            try {
+                const { finalBlob, thumbBlob, finalExt } = await renderFullResEditedExport(item);
+                const folderPath = item.path || "/";
+                const targetName = mode === "copy"
+                    ? getEditedCopyName(item.name || "photo.jpg", folderPath, finalExt)
+                    : (finalExt ? replaceFileExtension(item.name || "photo.jpg", finalExt) : (item.name || "photo.jpg"));
+
+                setEditorLoading(true, "Uploading edited photo...");
+                const uploadTaskStub = { status: "uploading", note: "", xhr: null };
+                const data = await uploadBlobWithRetry(uploadTaskStub, finalBlob, targetName, thumbBlob, (loaded, total) => {
+                    const pct = Math.round((loaded / total) * 100);
+                    setEditorLoading(true, `Uploading... ${pct}%`);
+                });
+
+                if (!data || !data.ok || !data.result) {
+                    throw new Error("Telegram upload failed");
+                }
+                const r = data.result;
+                const doc = r.document || r.video || (r.photo ? r.photo[r.photo.length - 1] : null);
+                if (!doc || !doc.file_id) {
+                    throw new Error("Invalid Telegram response");
+                }
+
+                const newMsgId = String(r.message_id);
+                const newFileId = doc.file_id;
+                const newThumbId = (doc.thumbnail && doc.thumbnail.file_id) || (doc.thumb && doc.thumb.file_id) || "";
+                if (newThumbId && thumbBlob) await saveThumbToCache(newThumbId, thumbBlob);
+
+                setEditorLoading(true, "Syncing to TeleCloud...");
+
+                if (mode === "copy") {
+                    const snap = snapshotState();
+                    const newRecord = {
+                        type: "file",
+                        msgId: newMsgId,
+                        fileId: newFileId,
+                        name: targetName,
+                        size: finalBlob.size,
+                        path: folderPath,
+                        thumbFileId: newThumbId,
+                        uploadedAt: Date.now()
+                    };
+                    const newId = ensureItemId(newRecord);
+                    fileHistory.push(newRecord);
+                    const ok = await fbPatchChannel({ [`files/${newId}`]: newRecord });
+                    if (!ok) {
+                        restoreSnapshot(snap);
+                        deleteTelegramMessageSafe(newMsgId).catch(() => {});
+                        throw new Error("Cloud sync failed");
+                    }
+
+                    closePhotoEditor(true);
+                    renderFiles({ keepScroll: true });
+                    if (isViewerOpen) {
+                        const newIdx = currentMediaList.indexOf(newRecord);
+                        if (newIdx !== -1) showMediaAtIndex(newIdx);
+                        else showMediaAtIndex(Math.min(currentMediaIndex, currentMediaList.length - 1));
+                    }
+                    showStatus(`Saved copy: ${targetName}`);
+                } else {
+                    const snap = snapshotState();
+                    const oldMsgId = item.msgId;
+                    const oldFileId = item.fileId;
+                    const oldThumbId = item.thumbFileId;
+                    const itemId = ensureItemId(item);
+
+                    item.msgId = newMsgId;
+                    item.fileId = newFileId;
+                    item.name = targetName;
+                    item.size = finalBlob.size;
+                    item.thumbFileId = newThumbId;
+
+                    const ok = await fbPatchChannel({ [`files/${itemId}`]: item });
+                    if (!ok) {
+                        restoreSnapshot(snap);
+                        deleteTelegramMessageSafe(newMsgId).catch(() => {});
+                        throw new Error("Cloud sync failed");
+                    }
+
+                    // Delete old Telegram file ONLY after Firebase sync succeeds
+                    if (oldMsgId && oldMsgId !== newMsgId) {
+                        deleteTelegramMessageSafe(oldMsgId).catch(() => {});
+                    }
+                    if (oldFileId) {
+                        viewerPreloadMap.delete(oldFileId);
+                        delete urlCache[oldFileId];
+                        saveUrlCache();
+                    }
+                    if (oldThumbId && oldThumbId !== newThumbId) {
+                        await deleteThumbFromCache(oldThumbId);
+                    }
+
+                    closePhotoEditor(true);
+                    renderFiles({ keepScroll: true });
+                    if (isViewerOpen) {
+                        const curIdx = currentMediaList.findIndex(m => m === item || (m.id && m.id === itemId));
+                        if (curIdx !== -1) showMediaAtIndex(curIdx);
+                    }
+                    showStatus("Photo updated.");
+                }
+            } catch (e) {
+                editorSaving = false;
+                setEditorLoading(false);
+                updateEditorButtonsUI();
+                showStatus((e && e.message) ? e.message : "Failed to save edited photo.");
+            } finally {
+                if (!uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting")) {
+                    releaseWakeLock();
+                }
+            }
+        }
+
+        // --- Editor Touch / Pointer Interactions (Crop Box, One UI Ruler, Compare Hold) ---
+        (function initPhotoEditorInteractions() {
+            // 1. Compare Hold Button
+            const cmpBtn = document.getElementById("peCompareBtn");
+            const stage = document.getElementById("peStage");
+            if (cmpBtn && stage) {
+                const startCmp = (e) => {
+                    if (!peState.previewSource || editorSaving) return;
+                    e.preventDefault();
+                    stage.classList.add("comparing");
+                    cmpBtn.classList.add("active");
+                };
+                const endCmp = () => {
+                    stage.classList.remove("comparing");
+                    cmpBtn.classList.remove("active");
+                };
+                cmpBtn.addEventListener("pointerdown", startCmp);
+                cmpBtn.addEventListener("pointerup", endCmp);
+                cmpBtn.addEventListener("pointercancel", endCmp);
+                cmpBtn.addEventListener("pointerleave", endCmp);
+            }
+
+            // 2. Samsung One UI Horizontal Tick-Mark Ruler Slider
+            const track = document.getElementById("peRulerTrack");
+            if (track) {
+                let rDrag = false;
+                let rStartX = 0;
+                let rStartVal = 0;
+                let rLastTap = 0;
+
+                track.addEventListener("pointerdown", (e) => {
+                    if (!peState.previewSource || editorSaving) return;
+                    e.preventDefault();
+                    const now = Date.now();
+                    if (now - rLastTap < 280) {
+                        peState[peState.activeAdjust] = 0;
+                        updateEditorSliderUI();
+                        rLastTap = 0;
+                        return;
+                    }
+                    rLastTap = now;
+                    rDrag = true;
+                    rStartX = e.clientX;
+                    rStartVal = peState[peState.activeAdjust] || 0;
+                    if (track.setPointerCapture) {
+                        try { track.setPointerCapture(e.pointerId); } catch (err) {}
+                    }
+                });
+
+                track.addEventListener("pointermove", (e) => {
+                    if (!rDrag) return;
+                    const dx = e.clientX - rStartX;
+                    const raw = Math.round(rStartVal - dx / PE_RULER_PX_PER_UNIT);
+                    const clamped = Math.max(-50, Math.min(50, raw));
+                    if (clamped !== peState[peState.activeAdjust]) {
+                        peState[peState.activeAdjust] = clamped;
+                        updateEditorSliderUI();
+                    }
+                });
+
+                const endRuler = () => { rDrag = false; };
+                track.addEventListener("pointerup", endRuler);
+                track.addEventListener("pointercancel", endRuler);
+
+                track.addEventListener("wheel", (e) => {
+                    if (!peState.previewSource || editorSaving) return;
+                    e.preventDefault();
+                    const step = e.deltaY < 0 ? 2 : -2;
+                    const clamped = Math.max(-50, Math.min(50, (peState[peState.activeAdjust] || 0) + step));
+                    if (clamped !== peState[peState.activeAdjust]) {
+                        peState[peState.activeAdjust] = clamped;
+                        updateEditorSliderUI();
+                    }
+                }, { passive: false });
+            }
+
+            // 3. L-Bracket Crop Box Move & Corner Resize
+            const cropBox = document.getElementById("peCropBox");
+            if (cropBox) {
+                let cMode = null;
+                let cStartX = 0, cStartY = 0;
+                let startRect = null;
+
+                cropBox.addEventListener("pointerdown", (e) => {
+                    if (peState.activeTab !== "crop" || !peState.displayW || !peState.displayH || editorSaving) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const handleEl = e.target.closest(".pe-corner");
+                    cMode = handleEl ? handleEl.dataset.handle : "move";
+                    cStartX = e.clientX;
+                    cStartY = e.clientY;
+                    startRect = {
+                        x: peState.crop.x * peState.displayW,
+                        y: peState.crop.y * peState.displayH,
+                        w: peState.crop.w * peState.displayW,
+                        h: peState.crop.h * peState.displayH
+                    };
+                    cropBox.classList.add("dragging");
+                    if (cropBox.setPointerCapture) {
+                        try { cropBox.setPointerCapture(e.pointerId); } catch (err) {}
+                    }
+                });
+
+                cropBox.addEventListener("pointermove", (e) => {
+                    if (!cMode || !startRect) return;
+                    const W = peState.displayW;
+                    const H = peState.displayH;
+                    const minPx = Math.min(44, Math.min(W, H) * 0.25);
+                    const dx = e.clientX - cStartX;
+                    const dy = e.clientY - cStartY;
+                    const ratio = getTargetCropRatioValue(peState.cropRatio);
+
+                    let nx = startRect.x;
+                    let ny = startRect.y;
+                    let nw = startRect.w;
+                    let nh = startRect.h;
+
+                    if (cMode === "move") {
+                        nx = Math.max(0, Math.min(W - nw, startRect.x + dx));
+                        ny = Math.max(0, Math.min(H - nh, startRect.y + dy));
+                    } else if (!ratio) {
+                        const right0 = startRect.x + startRect.w;
+                        const bottom0 = startRect.y + startRect.h;
+                        if (cMode === "nw") {
+                            nx = Math.max(0, Math.min(right0 - minPx, startRect.x + dx));
+                            ny = Math.max(0, Math.min(bottom0 - minPx, startRect.y + dy));
+                            nw = right0 - nx;
+                            nh = bottom0 - ny;
+                        } else if (cMode === "ne") {
+                            const r = Math.max(startRect.x + minPx, Math.min(W, right0 + dx));
+                            ny = Math.max(0, Math.min(bottom0 - minPx, startRect.y + dy));
+                            nw = r - startRect.x;
+                            nh = bottom0 - ny;
+                        } else if (cMode === "sw") {
+                            nx = Math.max(0, Math.min(right0 - minPx, startRect.x + dx));
+                            const b = Math.max(startRect.y + minPx, Math.min(H, bottom0 + dy));
+                            nw = right0 - nx;
+                            nh = b - startRect.y;
+                        } else if (cMode === "se") {
+                            const r = Math.max(startRect.x + minPx, Math.min(W, right0 + dx));
+                            const b = Math.max(startRect.y + minPx, Math.min(H, bottom0 + dy));
+                            nw = r - startRect.x;
+                            nh = b - startRect.y;
+                        }
+                    } else {
+                        const right0 = startRect.x + startRect.w;
+                        const bottom0 = startRect.y + startRect.h;
+                        const signX = (cMode === "ne" || cMode === "se") ? 1 : -1;
+                        const signY = (cMode === "sw" || cMode === "se") ? 1 : -1;
+                        const anchorX = signX > 0 ? startRect.x : right0;
+                        const anchorY = signY > 0 ? startRect.y : bottom0;
+                        const maxW = signX > 0 ? (W - anchorX) : anchorX;
+                        const maxH = signY > 0 ? (H - anchorY) : anchorY;
+
+                        const candW = startRect.w + signX * dx;
+                        const candH = startRect.h + signY * dy;
+                        let targetW = Math.abs(dx) >= Math.abs(dy) ? candW : (candH * ratio);
+                        const minW = Math.max(minPx, minPx * ratio);
+                        const limitW = Math.min(maxW, maxH * ratio);
+                        targetW = Math.max(minW, Math.min(limitW, targetW));
+                        const targetH = targetW / ratio;
+
+                        nw = targetW;
+                        nh = targetH;
+                        nx = signX > 0 ? anchorX : (anchorX - nw);
+                        ny = signY > 0 ? anchorY : (anchorY - nh);
+                    }
+
+                    peState.crop = {
+                        x: Math.max(0, Math.min(1, nx / W)),
+                        y: Math.max(0, Math.min(1, ny / H)),
+                        w: Math.max(0.05, Math.min(1, nw / W)),
+                        h: Math.max(0.05, Math.min(1, nh / H))
+                    };
+                    renderEditorCropBox();
+                    updateEditorButtonsUI();
+                });
+
+                const endCrop = () => {
+                    cMode = null;
+                    startRect = null;
+                    cropBox.classList.remove("dragging");
+                };
+                cropBox.addEventListener("pointerup", endCrop);
+                cropBox.addEventListener("pointercancel", endCrop);
+            }
+        })();
 
         const viewerBody = document.getElementById("viewerBody");
         function getTouchDist(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
@@ -5714,7 +6970,7 @@
 
         viewerBody.addEventListener("wheel", (e) => {
             const img = document.getElementById("activeZoomImg");
-            if (!isViewerOpen || !img) return;
+            if (!isViewerOpen || isEditorOpen || !img) return;
             e.preventDefault();
             const factor = e.deltaY < 0 ? 1.2 : 0.82;
             zScale = Math.min(Math.max(zScale * factor, 1), MAX_ZOOM);
@@ -5724,7 +6980,7 @@
 
         viewerBody.addEventListener("mousedown", (e) => {
             const img = document.getElementById("activeZoomImg");
-            if (!isViewerOpen || !img || zScale <= 1.05 || e.target.closest(".nav-arrow")) return;
+            if (!isViewerOpen || isEditorOpen || !img || zScale <= 1.05 || e.target.closest(".nav-arrow")) return;
             isMouseDragging = true;
             mouseMoved = false;
             panStartX = e.clientX - zX;
@@ -5748,6 +7004,13 @@
         });
 
         window.addEventListener("keydown", (e) => {
+            if (isEditorOpen) {
+                if (e.key === "Escape") {
+                    if (openModalStack.length > 0) closeModal(openModalStack[openModalStack.length - 1]);
+                    else requestClosePhotoEditor();
+                }
+                return;
+            }
             if (!isViewerOpen) return;
             if (e.key === "ArrowRight") stepMedia(1);
             else if (e.key === "ArrowLeft") stepMedia(-1);
