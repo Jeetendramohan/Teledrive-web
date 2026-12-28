@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.8</title>
+    <title>TeleCloud Drive v10.8.9</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -345,6 +345,7 @@
 
         .queue-section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; margin: 10px 0 6px; display: flex; justify-content: space-between; align-items: center; }
         .queue-item { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+        .queue-item.draft-item { border-style: dashed; border-color: var(--warn); }
         .queue-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
         .queue-name { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
         .queue-status { font-size: 11px; font-weight: 600; margin-top: 3px; color: var(--muted); }
@@ -354,11 +355,18 @@
         .queue-status.failed { color: var(--danger); }
         .queue-bar-track { width: 100%; height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 6px; }
         .queue-bar-fill { height: 100%; background: var(--primary); transition: width 0.2s; }
+        .queue-bar-fill.draft { background: var(--warn); }
         .queue-btns { display: flex; gap: 5px; flex-shrink: 0; }
         .q-btn { border: none; border-radius: 8px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
         .q-btn.cancel { background: var(--danger-soft); color: var(--danger); }
         .q-btn.retry { background: var(--primary-soft); color: var(--primary); }
         .q-btn.pause { background: var(--warn-soft); color: var(--warn); }
+
+        .draft-actions { display: flex; gap: 7px; margin-top: 8px; }
+        .draft-btn { flex: 1; border: none; border-radius: 9px; height: 32px; padding: 0 10px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: 0.14s; }
+        .draft-btn:active { transform: scale(0.96); }
+        .draft-btn.resume { background: var(--primary-soft); color: var(--primary); }
+        .draft-btn.delete { background: var(--danger-soft); color: var(--danger); }
 
         .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.65); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 250; padding: 16px; }
         .modal-backdrop.open { display: flex; }
@@ -444,29 +452,36 @@
             display: none;
         }
 
-        /* Minimal Samsung One UI-Style Built-in Photo Editor (v10.8.8) */
+        /* Minimal Samsung One UI-Style Built-in Photo Editor (v10.8.9) */
         #photoEditorOverlay { position: fixed; inset: 0; background: #000000; color: #f8fafc; z-index: 220; display: none; flex-direction: column; user-select: none; -webkit-user-select: none; }
         #photoEditorOverlay.open { display: flex; }
 
-        .pe-topbar { height: 48px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #000000; flex-shrink: 0; }
-        .pe-top-left, .pe-top-right { display: flex; align-items: center; gap: 4px; }
+        .pe-topbar { position: relative; height: 48px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #000000; flex-shrink: 0; }
+        .pe-top-left, .pe-top-right { display: flex; align-items: center; gap: 4px; z-index: 2; }
         .pe-icon-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: transparent; color: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, transform 0.12s; }
         .pe-icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
         .pe-icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.18); }
 
-        .pe-nav-pill { display: inline-flex; align-items: center; gap: 2px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 99px; padding: 2px; }
+        .pe-nav-pill { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 2px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 99px; padding: 2px; z-index: 1; }
         .pe-nav-pill.hidden { display: none; }
-        .pe-nav-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: #f8fafc; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.14s, opacity 0.14s; }
+        .pe-nav-btn { width: 26px; height: 26px; border-radius: 50%; border: none; background: transparent; color: #f8fafc; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.14s, opacity 0.14s; padding: 0; }
         .pe-nav-btn:active { background: rgba(255, 255, 255, 0.18); }
         .pe-nav-btn:disabled { opacity: 0.28; cursor: not-allowed; }
-        .pe-nav-count { font-size: 11.5px; font-weight: 600; color: #cbd5e1; padding: 0 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .pe-nav-count { font-size: 11.5px; font-weight: 600; color: #cbd5e1; padding: 0 4px; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1; }
 
-        .pe-text-btn { height: 32px; padding: 0 10px; border-radius: 99px; border: none; background: transparent; color: #cbd5e1; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+        .pe-text-btn { height: 32px; padding: 0 8px; border-radius: 99px; border: none; background: transparent; color: #cbd5e1; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
         .pe-text-btn:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
         .pe-text-btn:disabled { opacity: 0.32; cursor: not-allowed; }
-        .pe-save-btn { height: 32px; padding: 0 15px; border-radius: 99px; border: none; background: #38bdf8; color: #090d16; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform 0.12s, opacity 0.15s; }
+        .pe-save-btn { height: 32px; padding: 0 13px; border-radius: 99px; border: none; background: #38bdf8; color: #090d16; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform 0.12s, opacity 0.15s; }
         .pe-save-btn:active { transform: scale(0.95); }
         .pe-save-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+
+        @media (max-width: 350px) {
+            .pe-topbar { padding: 0 6px; }
+            .pe-text-btn { padding: 0 6px; font-size: 12px; }
+            .pe-save-btn { padding: 0 11px; font-size: 12px; }
+            .pe-nav-btn { width: 24px; height: 24px; }
+        }
 
         .pe-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 8px 10px; overflow: hidden; background: #000000; touch-action: none; }
         .pe-stage-inner { position: relative; display: none; line-height: 0; overflow: hidden; border-radius: 2px; }
@@ -654,6 +669,7 @@
         </div>
 
         <input type="file" id="fileInput" multiple style="display:none" onchange="handleUploadSelection(this.files)">
+        <input type="file" id="draftResumeInput" style="display:none" onchange="handleDraftResumeFileSelect(this.files)">
 
         <div class="path-bar hidden" id="pathBar">
             <div class="path-text" id="pathDisplay">Home /</div>
@@ -671,7 +687,7 @@
                 </div>
                 <div class="drawer-title-wrap">
                     <div class="drawer-title">TeleCloud</div>
-                    <span class="drawer-version">v10.8.8</span>
+                    <span class="drawer-version">v10.8.9</span>
                 </div>
             </div>
             <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
@@ -886,6 +902,36 @@
         </div>
     </div>
 
+    <div class="modal-backdrop" id="resumeDraftModal">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>Resume Incomplete Upload</span>
+                <button type="button" class="mini-btn" onclick="resolveResumeDraftChoice('cancel')">✕</button>
+            </div>
+            <div class="modal-desc" id="resumeDraftDesc">Saved progress found for this file.</div>
+            <div class="modal-list">
+                <button type="button" class="btn btn-primary btn-full" id="btnResumeDraftContinue" onclick="resolveResumeDraftChoice('resume')">Resume Upload</button>
+                <button type="button" class="btn btn-danger btn-full" id="btnResumeDraftFresh" onclick="resolveResumeDraftChoice('fresh')">Start Fresh (Delete Old Parts)</button>
+                <button type="button" class="btn btn-soft btn-full" onclick="resolveResumeDraftChoice('cancel')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="cancelChunkedModal">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span>Cancel Large Upload?</span>
+                <button type="button" class="mini-btn" onclick="resolveCancelChunkedChoice('back')">✕</button>
+            </div>
+            <div class="modal-desc" id="cancelChunkedDesc">Some parts are already uploaded. Choose whether to keep progress for later resume or delete uploaded parts.</div>
+            <div class="modal-list">
+                <button type="button" class="btn btn-primary btn-full" onclick="resolveCancelChunkedChoice('keep')">Stop & Keep Progress</button>
+                <button type="button" class="btn btn-danger btn-full" onclick="resolveCancelChunkedChoice('delete')">Cancel & Delete Parts</button>
+                <button type="button" class="btn btn-soft btn-full" onclick="resolveCancelChunkedChoice('back')">Keep Uploading</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-backdrop" id="editorSaveModal">
         <div class="modal-card">
             <div class="modal-title">
@@ -1067,9 +1113,13 @@
             </div>
 
             <div class="pe-nav-pill hidden" id="peNavPill">
-                <button type="button" class="pe-nav-btn" id="pePrevBtn" onclick="stepEditorPhoto(-1)" title="Previous Photo">‹</button>
+                <button type="button" class="pe-nav-btn" id="pePrevBtn" onclick="stepEditorPhoto(-1)" title="Previous Photo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
                 <span class="pe-nav-count" id="peNavCount">1 / 1</span>
-                <button type="button" class="pe-nav-btn" id="peNextBtn" onclick="stepEditorPhoto(1)" title="Next Photo">›</button>
+                <button type="button" class="pe-nav-btn" id="peNextBtn" onclick="stepEditorPhoto(1)" title="Next Photo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
             </div>
 
             <div class="pe-top-right">
@@ -1221,6 +1271,7 @@
         const MIN_UPLOAD_INTERVAL_MS = 1500; // Smart pacing for fast/small uploads
         const SYNC_TIMEOUT_MS = 15000; // 15s timeout so Sync never hangs forever
         const MAX_PENDING_EDITOR_SAVES = 5; // RAM safety cap for background editor saves
+        const FINGERPRINT_SAMPLE_BYTES = 64 * 1024; // 64 KB x 3 slices for instant low-RAM file fingerprint
 
         if ("scrollRestoration" in history) {
             history.scrollRestoration = "manual";
@@ -1333,7 +1384,7 @@
         let moveRenderedFilesCount = 0;
         let moveScrollSentinelEl = null;
 
-        // Samsung One UI-Style Built-in Photo Editor & Background Save Lock State (v10.8.8)
+        // Samsung One UI-Style Built-in Photo Editor & Background Save Lock State (v10.8.8+)
         let isEditorOpen = false;
         let editorSaving = false;
         const pendingReplaceIds = new Set();
@@ -1342,6 +1393,12 @@
         let bulkRenameMode = "number";
         let bulkRenameTargets = [];
         let bulkRenamePlan = [];
+
+        // Smart Resumable Upload Drafts State (v10.8.9 — Local IndexedDB)
+        let savedUploadDrafts = [];
+        let resumeDraftChoiceResolver = null;
+        let cancelChunkedChoiceResolver = null;
+        let pendingDraftToResume = null;
 
         const legacySort = localStorage.getItem("td_sort") || "newest";
         let folderSortMode = localStorage.getItem("td_sort_folders") || legacySort;
@@ -1754,25 +1811,103 @@
             openFolderModal(true);
         }
 
-        // --- IndexedDB 1: Persistent Uploads ---
+        // --- IndexedDB 1: Persistent Uploads (v2: `tasks` for <=19MB blobs + lightweight `drafts` checkpoints for >19MB) ---
         const IDB_NAME = "TeleCloudUploadsDB";
+        const IDB_VERSION = 2;
         const IDB_STORE = "tasks";
+        const IDB_DRAFTS_STORE = "drafts";
+        let uploadDbPromise = null;
 
         function openUploadDB() {
-            return new Promise((resolve, reject) => {
-                if (!window.indexedDB) return reject("No IDB");
-                const req = indexedDB.open(IDB_NAME, 1);
+            if (uploadDbPromise) return uploadDbPromise;
+            uploadDbPromise = new Promise((resolve, reject) => {
+                if (!window.indexedDB) {
+                    uploadDbPromise = null;
+                    return reject("No IDB");
+                }
+                const req = indexedDB.open(IDB_NAME, IDB_VERSION);
                 req.onupgradeneeded = (e) => {
                     const db = e.target.result;
-                    if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, { keyPath: "id" });
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE, { keyPath: "id" });
+                    }
+                    if (!db.objectStoreNames.contains(IDB_DRAFTS_STORE)) {
+                        db.createObjectStore(IDB_DRAFTS_STORE, { keyPath: "id" });
+                    }
                 };
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
+                req.onsuccess = () => {
+                    const db = req.result;
+                    db.onclose = () => { uploadDbPromise = null; };
+                    resolve(db);
+                };
+                req.onerror = () => {
+                    uploadDbPromise = null;
+                    reject(req.error);
+                };
             });
+            return uploadDbPromise;
+        }
+
+        function getDraftStoreKey(fingerprint) {
+            return `${getAccountCacheKey()}::${fingerprint}`;
+        }
+
+        function findSavedDraftByFingerprint(fingerprint) {
+            if (!fingerprint) return null;
+            const key = getDraftStoreKey(fingerprint);
+            return savedUploadDrafts.find(d => d.id === key || d.fingerprint === fingerprint) || null;
+        }
+
+        async function computeFileFingerprint(file) {
+            const size = Number(file && file.size) || 0;
+            const sampleLen = FINGERPRINT_SAMPLE_BYTES;
+            const s1End = Math.min(size, sampleLen);
+            const midStart = Math.max(0, Math.floor(size / 2) - Math.floor(sampleLen / 2));
+            const midEnd = Math.min(size, midStart + sampleLen);
+            const endStart = Math.max(0, size - sampleLen);
+
+            const [b1, b2, b3] = await Promise.all([
+                file.slice(0, s1End).arrayBuffer(),
+                file.slice(midStart, midEnd).arrayBuffer(),
+                file.slice(endStart, size).arrayBuffer()
+            ]);
+
+            const u1 = new Uint8Array(b1);
+            const u2 = new Uint8Array(b2);
+            const u3 = new Uint8Array(b3);
+            const sizeBytes = new TextEncoder().encode(String(size) + "|");
+            const combined = new Uint8Array(sizeBytes.length + u1.length + u2.length + u3.length);
+            let offset = 0;
+            combined.set(sizeBytes, offset); offset += sizeBytes.length;
+            combined.set(u1, offset); offset += u1.length;
+            combined.set(u2, offset); offset += u2.length;
+            combined.set(u3, offset);
+
+            try {
+                if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function") {
+                    const digest = await window.crypto.subtle.digest("SHA-256", combined);
+                    const hex = Array.from(new Uint8Array(digest))
+                        .map(b => b.toString(16).padStart(2, "0"))
+                        .join("");
+                    return `fp_${size}_${hex.slice(0, 32)}`;
+                }
+            } catch (e) {}
+
+            // Deterministic dual-FNV1a fallback for non-HTTPS local testing
+            let h1 = 0x811c9dc5;
+            let h2 = 0x9e3779b9;
+            for (let i = 0; i < combined.length; i++) {
+                h1 ^= combined[i];
+                h1 = Math.imul(h1, 0x01000193) >>> 0;
+                h2 ^= combined[combined.length - 1 - i];
+                h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+            }
+            return `fp_${size}_${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
         }
 
         async function idbSaveTask(task) {
-            if (!task || task.isEditorSave) return;
+            // Only persist <= 19 MB regular files in `tasks`; > 19 MB files use lightweight ~5 KB checkpoints in `drafts`
+            if (!task || task.isEditorSave || !task.file || task.file.size > CHUNK_SIZE) return;
             try {
                 const db = await openUploadDB();
                 const tx = db.transaction(IDB_STORE, "readwrite");
@@ -1781,7 +1916,7 @@
                     name: task.name,
                     targetPath: task.targetPath,
                     file: task.file,
-                    uploadedChunks: task.uploadedChunks || [],
+                    uploadedChunks: [],
                     thumbFileId: task.thumbFileId || "",
                     replaceExisting: Boolean(task.replaceExisting)
                 });
@@ -1796,36 +1931,148 @@
             } catch (e) {}
         }
 
+        async function idbSaveDraft(draft) {
+            if (!draft || !draft.fingerprint || !Array.isArray(draft.uploadedChunks) || draft.uploadedChunks.length === 0) return;
+            const acctKey = draft.accountKey || getAccountCacheKey();
+            const record = {
+                id: `${acctKey}::${draft.fingerprint}`,
+                accountKey: acctKey,
+                fingerprint: draft.fingerprint,
+                name: draft.name || "Untitled",
+                size: Number(draft.size) || 0,
+                totalChunks: Number(draft.totalChunks) || Math.ceil((Number(draft.size) || 1) / CHUNK_SIZE),
+                targetPath: draft.targetPath || "/",
+                uploadedChunks: draft.uploadedChunks.map(c => ({ msgId: String(c.msgId), fileId: c.fileId })),
+                thumbFileId: draft.thumbFileId || "",
+                replaceExisting: Boolean(draft.replaceExisting),
+                updatedAt: Date.now()
+            };
+
+            const existingIdx = savedUploadDrafts.findIndex(d => d.id === record.id || d.fingerprint === record.fingerprint);
+            if (existingIdx !== -1) savedUploadDrafts[existingIdx] = record;
+            else savedUploadDrafts.push(record);
+            savedUploadDrafts.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+            try {
+                const db = await openUploadDB();
+                await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_DRAFTS_STORE, "readwrite");
+                    tx.objectStore(IDB_DRAFTS_STORE).put(record);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                });
+            } catch (e) {}
+            if (typeof updateUploadFab === "function") updateUploadFab();
+        }
+
+        async function idbDeleteDraft(fingerprintOrId) {
+            if (!fingerprintOrId) return;
+            const key = fingerprintOrId.includes("::") ? fingerprintOrId : getDraftStoreKey(fingerprintOrId);
+            const fp = fingerprintOrId.includes("::") ? fingerprintOrId.split("::").slice(1).join("::") : fingerprintOrId;
+
+            savedUploadDrafts = savedUploadDrafts.filter(d => d.id !== key && d.fingerprint !== fp);
+            try {
+                const db = await openUploadDB();
+                await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_DRAFTS_STORE, "readwrite");
+                    const store = tx.objectStore(IDB_DRAFTS_STORE);
+                    store.delete(key);
+                    if (fp !== key) store.delete(fp);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                });
+            } catch (e) {}
+            if (typeof updateUploadFab === "function") updateUploadFab();
+        }
+
+        async function idbLoadAllDrafts() {
+            const acctKey = getAccountCacheKey();
+            try {
+                const db = await openUploadDB();
+                const all = await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_DRAFTS_STORE, "readonly");
+                    const req = tx.objectStore(IDB_DRAFTS_STORE).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                });
+                savedUploadDrafts = all
+                    .filter(d => d && d.fingerprint && Array.isArray(d.uploadedChunks) && d.uploadedChunks.length > 0)
+                    .filter(d => !d.accountKey || d.accountKey === acctKey)
+                    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            } catch (e) {
+                savedUploadDrafts = [];
+            }
+            return savedUploadDrafts;
+        }
+
         async function restorePendingUploadsFromDB() {
             try {
                 const db = await openUploadDB();
-                const tx = db.transaction(IDB_STORE, "readonly");
-                const req = tx.objectStore(IDB_STORE).getAll();
-                req.onsuccess = () => {
-                    const saved = req.result || [];
-                    if (saved.length > 0) {
-                        saved.forEach(s => {
-                            if (!uploadTasks.some(t => t.id === s.id)) {
-                                uploadTasks.push({
-                                    id: s.id,
-                                    file: s.file,
-                                    name: s.name,
-                                    targetPath: s.targetPath || "/",
-                                    uploadedChunks: s.uploadedChunks || [],
-                                    thumbFileId: s.thumbFileId || "",
-                                    replaceExisting: Boolean(s.replaceExisting),
-                                    status: "paused",
-                                    manualPause: true,
-                                    progress: 0,
-                                    note: "Paused after reload",
-                                    xhr: null
-                                });
-                            }
-                        });
-                        updateUploadFab();
-                        showStatus(`${saved.length} paused upload(s) restored. Open Upload Manager to resume.`);
+                const savedTasks = await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_STORE, "readonly");
+                    const req = tx.objectStore(IDB_STORE).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => resolve([]);
+                });
+
+                let restoredSmall = 0;
+                for (let i = 0; i < savedTasks.length; i++) {
+                    const s = savedTasks[i];
+                    if (!s || !s.file) {
+                        if (s && s.id) await idbDeleteTask(s.id);
+                        continue;
                     }
-                };
+                    // Migrate any legacy >19 MB task out of `tasks` into lightweight `drafts` checkpoint
+                    if (s.file.size > CHUNK_SIZE) {
+                        if (Array.isArray(s.uploadedChunks) && s.uploadedChunks.length > 0) {
+                            try {
+                                const fp = await computeFileFingerprint(s.file);
+                                await idbSaveDraft({
+                                    fingerprint: fp,
+                                    name: s.name || s.file.name,
+                                    size: s.file.size,
+                                    totalChunks: Math.ceil(s.file.size / CHUNK_SIZE),
+                                    targetPath: s.targetPath || "/",
+                                    uploadedChunks: s.uploadedChunks,
+                                    thumbFileId: s.thumbFileId || "",
+                                    replaceExisting: Boolean(s.replaceExisting)
+                                });
+                            } catch (e) {}
+                        }
+                        await idbDeleteTask(s.id);
+                        continue;
+                    }
+
+                    if (!uploadTasks.some(t => t.id === s.id)) {
+                        uploadTasks.push({
+                            id: s.id,
+                            file: s.file,
+                            name: s.name,
+                            targetPath: s.targetPath || "/",
+                            uploadedChunks: [],
+                            thumbFileId: s.thumbFileId || "",
+                            replaceExisting: Boolean(s.replaceExisting),
+                            status: "paused",
+                            manualPause: true,
+                            progress: 0,
+                            note: "Paused after reload",
+                            xhr: null
+                        });
+                        restoredSmall++;
+                    }
+                }
+
+                await idbLoadAllDrafts();
+                updateUploadFab();
+
+                const draftCount = savedUploadDrafts.length;
+                if (restoredSmall > 0 && draftCount > 0) {
+                    showStatus(`${restoredSmall} paused & ${draftCount} incomplete upload(s) saved. Open Upload Manager to resume.`);
+                } else if (restoredSmall > 0) {
+                    showStatus(`${restoredSmall} paused upload(s) restored. Open Upload Manager to resume.`);
+                } else if (draftCount > 0) {
+                    showStatus(`${draftCount} incomplete large upload(s) saved. Open Upload Manager to resume.`);
+                }
             } catch (e) {}
         }
 
@@ -2102,6 +2349,24 @@
                         const res = dupChoiceResolver;
                         dupChoiceResolver = null;
                         res({ action: "skip", applyAll: false });
+                    }
+                    return;
+                }
+                if (topId === "resumeDraftModal") {
+                    document.getElementById("resumeDraftModal").classList.remove("open");
+                    if (resumeDraftChoiceResolver) {
+                        const res = resumeDraftChoiceResolver;
+                        resumeDraftChoiceResolver = null;
+                        res("cancel");
+                    }
+                    return;
+                }
+                if (topId === "cancelChunkedModal") {
+                    document.getElementById("cancelChunkedModal").classList.remove("open");
+                    if (cancelChunkedChoiceResolver) {
+                        const res = cancelChunkedChoiceResolver;
+                        cancelChunkedChoiceResolver = null;
+                        res("back");
                     }
                     return;
                 }
@@ -2767,7 +3032,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.8.8 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8.9 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -5194,7 +5459,7 @@
             }
         }
 
-        // --- Duplicate Upload Handling ---
+        // --- Duplicate Upload & Smart Resumable Draft Prompts (v10.8.9) ---
         function getUniqueFileName(originalName, existingLowerSet) {
             const dotIdx = originalName.lastIndexOf(".");
             const base = dotIdx > 0 ? originalName.slice(0, dotIdx) : originalName;
@@ -5230,7 +5495,164 @@
             }
         }
 
-        // --- Upload Manager (Single + Unlimited 19 MB Chunked + Editor BG Save Queue + Rate-Limit Safety) ---
+        function askResumeDraftAction(draft, totalChunks) {
+            return new Promise((resolve) => {
+                resumeDraftChoiceResolver = resolve;
+                const doneParts = Array.isArray(draft.uploadedChunks) ? draft.uploadedChunks.length : 0;
+                const pct = Math.min(100, Math.round((doneParts / Math.max(1, totalChunks)) * 100));
+                const descEl = document.getElementById("resumeDraftDesc");
+                const contBtn = document.getElementById("btnResumeDraftContinue");
+                const freshBtn = document.getElementById("btnResumeDraftFresh");
+
+                if (descEl) {
+                    descEl.innerText = `"${draft.name}" already has ${doneParts} of ${totalChunks} parts uploaded (${pct}%) to ${draft.targetPath || "/"}. Resume where it stopped?`;
+                }
+                if (contBtn) {
+                    contBtn.innerText = doneParts >= totalChunks
+                        ? "Finalize Upload (All parts uploaded)"
+                        : `Resume from Part ${doneParts + 1} (Skip ${doneParts} parts)`;
+                }
+                if (freshBtn) {
+                    freshBtn.innerText = `Start Fresh (Delete ${doneParts} Old Part${doneParts === 1 ? "" : "s"})`;
+                }
+                openModal("resumeDraftModal");
+            });
+        }
+
+        function resolveResumeDraftChoice(action) {
+            closeModal("resumeDraftModal");
+            if (resumeDraftChoiceResolver) {
+                const res = resumeDraftChoiceResolver;
+                resumeDraftChoiceResolver = null;
+                res(action);
+            }
+        }
+
+        function askCancelChunkedAction(task) {
+            return new Promise((resolve) => {
+                cancelChunkedChoiceResolver = resolve;
+                const doneParts = Array.isArray(task.uploadedChunks) ? task.uploadedChunks.length : 0;
+                const totalChunks = task.totalChunks || (task.file ? Math.ceil(task.file.size / CHUNK_SIZE) : doneParts);
+                const descEl = document.getElementById("cancelChunkedDesc");
+                if (descEl) {
+                    descEl.innerText = `"${task.name}" has ${doneParts} of ${totalChunks} part(s) uploaded. Keep progress to resume anytime later, or delete those parts from Telegram?`;
+                }
+                openModal("cancelChunkedModal");
+            });
+        }
+
+        function resolveCancelChunkedChoice(action) {
+            closeModal("cancelChunkedModal");
+            if (cancelChunkedChoiceResolver) {
+                const res = cancelChunkedChoiceResolver;
+                cancelChunkedChoiceResolver = null;
+                res(action);
+            }
+        }
+
+        function getVisibleSavedDrafts() {
+            const activeFps = new Set();
+            uploadTasks.forEach(t => {
+                if (t.fingerprint && t.status !== "done" && t.status !== "cancelled") {
+                    activeFps.add(t.fingerprint);
+                }
+            });
+            return savedUploadDrafts.filter(d => d && d.fingerprint && Array.isArray(d.uploadedChunks) && d.uploadedChunks.length > 0 && !activeFps.has(d.fingerprint));
+        }
+
+        function triggerResumeSavedDraft(draftId) {
+            const draft = savedUploadDrafts.find(d => d.id === draftId || d.fingerprint === draftId);
+            if (!draft) return showStatus("Saved upload draft not found.");
+            pendingDraftToResume = draft;
+            const inp = document.getElementById("draftResumeInput");
+            if (!inp) return;
+            inp.value = "";
+            showStatus(`Select "${draft.name}" to resume from Part ${draft.uploadedChunks.length + 1}...`);
+            inp.click();
+        }
+
+        async function handleDraftResumeFileSelect(files) {
+            const inp = document.getElementById("draftResumeInput");
+            const draft = pendingDraftToResume;
+            pendingDraftToResume = null;
+            if (inp) inp.value = "";
+            if (!draft || !files || files.length === 0) return;
+
+            const file = files[0];
+            if (file.size !== draft.size) {
+                return showStatus(`File size mismatch! Please select the exact original "${draft.name}" (${formatBytes(draft.size)}).`);
+            }
+
+            showStatus("Verifying file fingerprint...", false);
+            let fp = "";
+            try {
+                fp = await computeFileFingerprint(file);
+            } catch (e) {
+                return showStatus("Could not read selected file.");
+            }
+
+            if (fp !== draft.fingerprint) {
+                return showStatus("File content does not match the saved upload (file may have been edited or is different).");
+            }
+
+            const existingTask = uploadTasks.find(t => t.fingerprint === fp && t.status !== "done" && t.status !== "cancelled");
+            if (existingTask) {
+                existingTask.file = file;
+                resumeUploadTask(existingTask.id);
+                return showStatus(`Resuming "${draft.name}"...`);
+            }
+
+            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+            const doneParts = draft.uploadedChunks.length;
+            const resumedTask = {
+                id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                file,
+                name: draft.name || file.name,
+                targetPath: draft.targetPath || "/",
+                fingerprint: fp,
+                totalChunks,
+                uploadedChunks: draft.uploadedChunks.map(c => ({ msgId: String(c.msgId), fileId: c.fileId })),
+                thumbFileId: draft.thumbFileId || "",
+                replaceExisting: Boolean(draft.replaceExisting),
+                status: "queued",
+                manualPause: false,
+                progress: Math.min(99, Math.round((doneParts / Math.max(1, totalChunks)) * 100)),
+                note: doneParts >= totalChunks ? "Finalizing..." : `Resuming from Part ${doneParts + 1}`,
+                xhr: null
+            };
+            uploadTasks.push(resumedTask);
+            updateUploadFab();
+            renderUploadQueue();
+            processUploadQueue();
+            showStatus(doneParts >= totalChunks
+                ? `Finalizing "${resumedTask.name}"...`
+                : `Resuming "${resumedTask.name}" from Part ${doneParts + 1} of ${totalChunks}.`);
+        }
+
+        function confirmDeleteSavedDraft(draftId) {
+            const draft = savedUploadDrafts.find(d => d.id === draftId || d.fingerprint === draftId);
+            if (!draft) return;
+            const partCount = Array.isArray(draft.uploadedChunks) ? draft.uploadedChunks.length : 0;
+            openConfirm(
+                "Delete Saved Parts?",
+                `Delete ${partCount} uploaded part(s) of "${draft.name}" from Telegram and remove this incomplete upload?`,
+                "Delete Parts",
+                "btn-danger",
+                async () => {
+                    const chunksToClean = Array.isArray(draft.uploadedChunks) ? draft.uploadedChunks.slice() : [];
+                    await idbDeleteDraft(draft.id || draft.fingerprint);
+                    renderUploadQueue();
+                    updateUploadFab();
+                    if (chunksToClean.length > 0) {
+                        cleanupCancelledChunks(chunksToClean);
+                    } else {
+                        showStatus("Saved incomplete upload removed.");
+                    }
+                }
+            );
+        }
+
+        // --- Upload Manager (Single + Smart Resumable >19 MB Chunked + Editor BG Save Queue + Rate-Limit Safety) ---
         function openUploadModal() {
             renderUploadQueue();
             const replaceFab = Boolean(history.state && history.state.view === "fab");
@@ -5285,10 +5707,51 @@
 
             for (let i = 0; i < selectedArr.length; i++) {
                 const file = selectedArr[i];
+                const isLarge = file.size > CHUNK_SIZE;
+                let fingerprint = "";
+                let resumedChunks = [];
+                let resumedThumbId = "";
+                let resumedPath = currentPath;
                 let finalName = file.name;
                 let replaceExisting = false;
+                let isResumingDraft = false;
 
-                if (existingLowerSet.has(file.name.toLowerCase())) {
+                if (isLarge) {
+                    try {
+                        fingerprint = await computeFileFingerprint(file);
+                    } catch (e) {
+                        fingerprint = "";
+                    }
+
+                    if (fingerprint) {
+                        const alreadyActive = uploadTasks.find(t => t.fingerprint === fingerprint && t.status !== "done" && t.status !== "cancelled");
+                        if (alreadyActive) {
+                            showStatus(`"${file.name}" is already in your Upload Manager.`);
+                            continue;
+                        }
+
+                        const existingDraft = findSavedDraftByFingerprint(fingerprint);
+                        if (existingDraft && Array.isArray(existingDraft.uploadedChunks) && existingDraft.uploadedChunks.length > 0) {
+                            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+                            const choice = await askResumeDraftAction(existingDraft, totalChunks);
+                            if (choice === "cancel") continue;
+                            if (choice === "resume") {
+                                isResumingDraft = true;
+                                resumedChunks = existingDraft.uploadedChunks.map(c => ({ msgId: String(c.msgId), fileId: c.fileId }));
+                                resumedThumbId = existingDraft.thumbFileId || "";
+                                finalName = existingDraft.name || file.name;
+                                resumedPath = existingDraft.targetPath || currentPath;
+                                replaceExisting = Boolean(existingDraft.replaceExisting);
+                            } else if (choice === "fresh") {
+                                const oldChunks = existingDraft.uploadedChunks.slice();
+                                await idbDeleteDraft(existingDraft.id || existingDraft.fingerprint);
+                                if (oldChunks.length > 0) cleanupCancelledChunks(oldChunks);
+                            }
+                        }
+                    }
+                }
+
+                if (!isResumingDraft && existingLowerSet.has(file.name.toLowerCase())) {
                     let chosenAction = applyAllAction;
                     if (!chosenAction) {
                         const ans = await askDuplicateAction(file.name, dupTotal > 1);
@@ -5301,19 +5764,26 @@
                     else if (chosenAction === "replace") replaceExisting = true;
                 }
 
-                existingLowerSet.add(finalName.toLowerCase());
+                if (resumedPath === currentPath) existingLowerSet.add(finalName.toLowerCase());
+                const totalChunks = isLarge ? Math.ceil(file.size / CHUNK_SIZE) : 1;
+                const initProgress = (isLarge && resumedChunks.length > 0)
+                    ? Math.min(99, Math.round((resumedChunks.length / Math.max(1, totalChunks)) * 100))
+                    : 0;
+
                 const task = {
                     id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                     file,
                     name: finalName,
-                    targetPath: currentPath,
-                    uploadedChunks: [],
-                    thumbFileId: "",
+                    targetPath: resumedPath,
+                    fingerprint,
+                    totalChunks,
+                    uploadedChunks: resumedChunks,
+                    thumbFileId: resumedThumbId,
                     replaceExisting,
                     status: "queued",
                     manualPause: false,
-                    progress: 0,
-                    note: "",
+                    progress: initProgress,
+                    note: isResumingDraft ? (resumedChunks.length >= totalChunks ? "Finalizing..." : `Resuming from Part ${resumedChunks.length + 1}`) : "",
                     xhr: null
                 };
                 uploadTasks.push(task);
@@ -5591,7 +6061,11 @@
                     }
                 } else {
                     const totalChunks = Math.ceil(task.file.size / CHUNK_SIZE);
+                    task.totalChunks = totalChunks;
                     if (!Array.isArray(task.uploadedChunks)) task.uploadedChunks = [];
+                    if (!task.fingerprint) {
+                        try { task.fingerprint = await computeFileFingerprint(task.file); } catch (e) {}
+                    }
 
                     let firstChunkThumb = null;
                     if (task.uploadedChunks.length === 0) {
@@ -5607,6 +6081,7 @@
                         const chunkBlob = task.file.slice(start, end);
                         const attachThumb = (i === 0) ? firstChunkThumb : null;
                         task.note = `Part ${i + 1} of ${totalChunks}`;
+                        task.progress = Math.round((i / totalChunks) * 100);
                         renderUploadQueue();
 
                         const data = await uploadBlobWithRetry(
@@ -5640,7 +6115,19 @@
                                     }
                                 }
                                 task.uploadedChunks.push({ msgId: String(r.message_id), fileId: doc.file_id });
-                                await idbSaveTask(task);
+                                // Save ONLY lightweight ~5 KB checkpoint in `drafts` (never write full 1 GB File blob)
+                                if (task.fingerprint) {
+                                    await idbSaveDraft({
+                                        fingerprint: task.fingerprint,
+                                        name: task.name,
+                                        size: task.file.size,
+                                        totalChunks,
+                                        targetPath: task.targetPath,
+                                        uploadedChunks: task.uploadedChunks,
+                                        thumbFileId: task.thumbFileId || "",
+                                        replaceExisting: Boolean(task.replaceExisting)
+                                    });
+                                }
                             } else {
                                 task.status = "failed";
                                 return;
@@ -5662,6 +6149,7 @@
                         uploadedAt: Date.now()
                     });
                     if (committed) {
+                        if (task.fingerprint) await idbDeleteDraft(task.fingerprint);
                         task.status = "done";
                         task.progress = 100;
                         task.note = "";
@@ -5689,7 +6177,9 @@
             if (!task) return;
             task.status = "paused";
             task.manualPause = true;
-            task.note = "Paused";
+            task.note = (Array.isArray(task.uploadedChunks) && task.uploadedChunks.length > 0 && task.totalChunks > 1)
+                ? `Paused (${task.uploadedChunks.length}/${task.totalChunks} parts saved)`
+                : "Paused";
             if (task.xhr) { try { task.xhr.abort(); } catch (e) {} }
             updateUploadFab();
             renderUploadQueue();
@@ -5701,7 +6191,9 @@
                 if (t.status === "uploading" || t.status === "queued" || t.status === "waiting") {
                     t.status = "paused";
                     t.manualPause = true;
-                    t.note = "Paused";
+                    t.note = (Array.isArray(t.uploadedChunks) && t.uploadedChunks.length > 0 && t.totalChunks > 1)
+                        ? `Paused (${t.uploadedChunks.length}/${t.totalChunks} parts saved)`
+                        : "Paused";
                     if (t.xhr) { try { t.xhr.abort(); } catch (e) {} }
                 }
             });
@@ -5734,13 +6226,47 @@
             processUploadQueue();
         }
 
-        function cancelUploadTask(id) {
+        async function cancelUploadTask(id) {
             const task = uploadTasks.find(t => t.id === id);
             if (!task) return;
+
+            const hasUploadedParts = Array.isArray(task.uploadedChunks) && task.uploadedChunks.length > 0;
+            if (hasUploadedParts) {
+                const action = await askCancelChunkedAction(task);
+                if (action === "back") return;
+                if (!uploadTasks.includes(task) || task.status === "done") return;
+
+                if (action === "keep") {
+                    task.status = "cancelled";
+                    if (task.xhr) { try { task.xhr.abort(); } catch (e) {} }
+                    if (task.fingerprint && task.uploadedChunks.length > 0) {
+                        await idbSaveDraft({
+                            fingerprint: task.fingerprint,
+                            name: task.name,
+                            size: task.file ? task.file.size : 0,
+                            totalChunks: task.totalChunks || (task.file ? Math.ceil(task.file.size / CHUNK_SIZE) : task.uploadedChunks.length),
+                            targetPath: task.targetPath,
+                            uploadedChunks: task.uploadedChunks,
+                            thumbFileId: task.thumbFileId || "",
+                            replaceExisting: Boolean(task.replaceExisting)
+                        });
+                    }
+                    task.file = null;
+                    task.precomputedThumbBlob = null;
+                    uploadTasks = uploadTasks.filter(t => t.id !== id);
+                    updateUploadFab();
+                    renderUploadQueue();
+                    processUploadQueue();
+                    showStatus("Stopped. Progress saved in Saved Incomplete.");
+                    return;
+                }
+            }
+
             const chunksToClean = Array.isArray(task.uploadedChunks) ? task.uploadedChunks.slice() : [];
             task.status = "cancelled";
             if (task.xhr) { try { task.xhr.abort(); } catch (e) {} }
             if (task.editorTargetId) pendingReplaceIds.delete(task.editorTargetId);
+            if (task.fingerprint) await idbDeleteDraft(task.fingerprint);
             task.file = null;
             task.precomputedThumbBlob = null;
             idbDeleteTask(id);
@@ -5757,13 +6283,15 @@
         function confirmCancelAllUploads() {
             const pendingCount = uploadTasks.filter(t => t.status !== "done").length;
             if (pendingCount === 0) return;
-            openConfirm("Cancel All Uploads?", `Cancel all ${pendingCount} pending/paused upload(s)? Already uploaded partial chunks will be cleaned up from Telegram.`, "Cancel All", "btn-danger", () => {
+            openConfirm("Cancel All Uploads?", `Cancel all ${pendingCount} pending/paused upload(s)? Already uploaded partial chunks will be cleaned up from Telegram.`, "Cancel All", "btn-danger", async () => {
                 const allChunksToClean = [];
+                const fpsToDelete = [];
                 uploadTasks.forEach(t => {
                     if (t.status !== "done") {
                         if (Array.isArray(t.uploadedChunks) && t.uploadedChunks.length > 0) {
                             allChunksToClean.push(...t.uploadedChunks);
                         }
+                        if (t.fingerprint) fpsToDelete.push(t.fingerprint);
                         if (t.editorTargetId) pendingReplaceIds.delete(t.editorTargetId);
                         t.status = "cancelled";
                         if (t.xhr) { try { t.xhr.abort(); } catch (e) {} }
@@ -5773,6 +6301,9 @@
                     }
                 });
                 uploadTasks = uploadTasks.filter(t => t.status === "done");
+                for (let i = 0; i < fpsToDelete.length; i++) {
+                    await idbDeleteDraft(fpsToDelete[i]);
+                }
                 updateUploadFab();
                 if (isEditorOpen) updateEditorButtonsUI();
                 renderUploadQueue();
@@ -5796,7 +6327,11 @@
             const fab = document.getElementById("fabUploads");
             const dot = document.getElementById("fabDot");
             const text = document.getElementById("fabText");
-            if (uploadTasks.length === 0) { fab.classList.remove("visible"); return; }
+            const visibleDrafts = getVisibleSavedDrafts();
+            if (uploadTasks.length === 0 && visibleDrafts.length === 0) {
+                fab.classList.remove("visible");
+                return;
+            }
             fab.classList.add("visible");
             const active = uploadTasks.filter(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting").length;
             const paused = uploadTasks.filter(t => t.status === "paused" || t.status === "failed").length;
@@ -5804,6 +6339,7 @@
 
             if (active > 0) { dot.className = "fab-dot pulse"; text.innerText = `Uploading (${active})`; }
             else if (paused > 0) { dot.className = "fab-dot paused"; text.innerText = `Paused (${paused})`; }
+            else if (visibleDrafts.length > 0) { dot.className = "fab-dot paused"; text.innerText = `Saved (${visibleDrafts.length})`; }
             else { dot.className = "fab-dot"; text.innerText = `Uploads (${done} done)`; }
         }
 
@@ -5817,13 +6353,14 @@
 
             const activeList = uploadTasks.filter(t => t.status !== "done");
             const doneList = uploadTasks.filter(t => t.status === "done");
+            const visibleDrafts = getVisibleSavedDrafts();
             const hasRunning = activeList.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting");
             const hasPaused = activeList.some(t => (t.status === "paused" || t.status === "failed") && t.file);
             if (pauseAllBtn) pauseAllBtn.style.display = hasRunning ? "inline-flex" : "none";
             if (resumeAllBtn) resumeAllBtn.style.display = hasPaused ? "inline-flex" : "none";
             if (cancelAllBtn) cancelAllBtn.style.display = activeList.length > 0 ? "inline-flex" : "none";
 
-            if (uploadTasks.length === 0) {
+            if (uploadTasks.length === 0 && visibleDrafts.length === 0) {
                 body.innerHTML = `<div class="empty-msg" style="padding:24px;">No active uploads</div>`;
                 return;
             }
@@ -5882,6 +6419,48 @@
                     cBtn.onclick = () => cancelUploadTask(t.id);
                     btns.appendChild(cBtn);
 
+                    body.appendChild(div);
+                });
+            }
+
+            if (visibleDrafts.length > 0) {
+                const title = document.createElement("div");
+                title.className = "queue-section-title";
+                title.innerText = `Saved Incomplete (${visibleDrafts.length})`;
+                body.appendChild(title);
+
+                visibleDrafts.forEach(d => {
+                    const doneParts = d.uploadedChunks.length;
+                    const totalParts = d.totalChunks || Math.ceil((d.size || 1) / CHUNK_SIZE);
+                    const pct = Math.min(100, Math.round((doneParts / Math.max(1, totalParts)) * 100));
+
+                    const div = document.createElement("div");
+                    div.className = "queue-item draft-item";
+                    div.innerHTML = `
+                        <div class="queue-top">
+                            <div class="queue-name"></div>
+                        </div>
+                        <div class="queue-status paused"></div>
+                        <div class="queue-bar-track"><div class="queue-bar-fill draft" style="width:${pct}%"></div></div>
+                        <div class="draft-actions"></div>
+                    `;
+                    div.querySelector(".queue-name").innerText = d.name;
+                    div.querySelector(".queue-status").innerText = `${doneParts}/${totalParts} parts saved (${pct}%) • ${formatBytes(d.size)} • ${d.targetPath || "/"}`;
+
+                    const actWrap = div.querySelector(".draft-actions");
+                    const resBtn = document.createElement("button");
+                    resBtn.type = "button";
+                    resBtn.className = "draft-btn resume";
+                    resBtn.innerHTML = `${ICONS.play}<span>Resume</span>`;
+                    resBtn.onclick = () => triggerResumeSavedDraft(d.id);
+
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.className = "draft-btn delete";
+                    delBtn.innerHTML = `${ICONS.trash}<span>Delete Parts</span>`;
+                    delBtn.onclick = () => confirmDeleteSavedDraft(d.id);
+
+                    actWrap.append(resBtn, delBtn);
                     body.appendChild(div);
                 });
             }
@@ -6401,7 +6980,7 @@
             resetZoom();
         }
 
-        // --- Minimal Samsung One UI-Style Built-in Photo Editor Engine (v10.8.8: BG Save + Top-Bar Next/Prev) ---
+        // --- Minimal Samsung One UI-Style Built-in Photo Editor Engine (v10.8.9: Instant Crop-Save Preview + BG Save + Centered Nav) ---
         const PE_PREVIEW_MAX_DIM = 1920;
         const PE_MAX_EXPORT_BYTES = 18.5 * 1024 * 1024;
         const PE_RULER_PX_PER_UNIT = 5;
@@ -6823,6 +7402,54 @@
             releaseEditorCanvasMemory();
         }
 
+        async function applyBlobToEditorPreview(blob) {
+            const img = await decodeBlobToImage(blob);
+            const origW = img.naturalWidth || img.width;
+            const origH = img.naturalHeight || img.height;
+
+            const maxEdge = Math.max(origW, origH);
+            const scale = maxEdge > PE_PREVIEW_MAX_DIM ? (PE_PREVIEW_MAX_DIM / maxEdge) : 1;
+            const pw = Math.max(1, Math.round(origW * scale));
+            const ph = Math.max(1, Math.round(origH * scale));
+
+            const off = document.createElement("canvas");
+            off.width = pw;
+            off.height = ph;
+            off.getContext("2d").drawImage(img, 0, 0, pw, ph);
+
+            // Release previous preview canvas before swapping
+            if (peState.previewSource) {
+                peState.previewSource.width = 0;
+                peState.previewSource.height = 0;
+            }
+
+            peState.origBlob = blob;
+            peState.origWidth = origW;
+            peState.origHeight = origH;
+            peState.previewSource = off;
+            peState.rotation = 0;
+            peState.flipH = false;
+            peState.flipV = false;
+            peState.brightness = 0;
+            peState.contrast = 0;
+            peState.saturation = 0;
+            peState.cropRatio = "free";
+            peState.crop = { x: 0, y: 0, w: 1, h: 1 };
+
+            const origCanvas = document.getElementById("peOrigCanvas");
+            if (origCanvas) {
+                origCanvas.width = pw;
+                origCanvas.height = ph;
+                origCanvas.getContext("2d").drawImage(off, 0, 0);
+            }
+            const stage = document.getElementById("peStage");
+            if (stage) stage.classList.remove("comparing");
+
+            drawEditorPreviewCanvas();
+            layoutPhotoEditorStage();
+            updateEditorSliderUI();
+        }
+
         async function loadPhotoIntoEditor(item, closeOnError = false) {
             if (!isEditorOpen || !item) return;
             if (peState.fetchController) {
@@ -6853,30 +7480,9 @@
             try {
                 const blob = await fetchCorsSafeImageBlob(item, controller.signal);
                 if (!isEditorOpen || peState.loadSeq !== seq) return;
-                const img = await decodeBlobToImage(blob);
+                await applyBlobToEditorPreview(blob);
                 if (!isEditorOpen || peState.loadSeq !== seq) return;
 
-                peState.origBlob = blob;
-                peState.origWidth = img.naturalWidth || img.width;
-                peState.origHeight = img.naturalHeight || img.height;
-
-                const maxEdge = Math.max(peState.origWidth, peState.origHeight);
-                const scale = maxEdge > PE_PREVIEW_MAX_DIM ? (PE_PREVIEW_MAX_DIM / maxEdge) : 1;
-                const pw = Math.max(1, Math.round(peState.origWidth * scale));
-                const ph = Math.max(1, Math.round(peState.origHeight * scale));
-
-                const off = document.createElement("canvas");
-                off.width = pw;
-                off.height = ph;
-                off.getContext("2d").drawImage(img, 0, 0, pw, ph);
-                peState.previewSource = off;
-
-                const origCanvas = document.getElementById("peOrigCanvas");
-                origCanvas.width = pw;
-                origCanvas.height = ph;
-                origCanvas.getContext("2d").drawImage(off, 0, 0);
-
-                drawEditorPreviewCanvas();
                 setEditorLoading(false);
                 requestAnimationFrame(() => {
                     layoutPhotoEditorStage();
@@ -7255,6 +7861,14 @@
                 };
 
                 uploadTasks.push(bgTask);
+
+                // Immediately show the cropped/edited photo in the editor for BOTH Copy & Replace
+                if (isEditorOpen && peState.item === item) {
+                    try {
+                        await applyBlobToEditorPreview(finalBlob);
+                    } catch (e) {}
+                }
+
                 peState.savedClean = true;
                 editorSaving = false;
                 setEditorLoading(false);
