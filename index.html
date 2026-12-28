@@ -5575,11 +5575,12 @@
             const inp = document.getElementById("draftResumeInput");
             const draft = pendingDraftToResume;
             pendingDraftToResume = null;
+            // Read file BEFORE clearing inp.value (live FileList becomes empty once input is reset)
+            const file = (files && files.length > 0) ? files[0] : null;
             if (inp) inp.value = "";
-            if (!draft || !files || files.length === 0) return;
+            if (!draft || !file) return;
 
-            const file = files[0];
-            if (file.size !== draft.size) {
+            if (draft.size > 0 && file.size !== draft.size) {
                 return showStatus(`File size mismatch! Please select the exact original "${draft.name}" (${formatBytes(draft.size)}).`);
             }
 
@@ -5598,6 +5599,7 @@
             const existingTask = uploadTasks.find(t => t.fingerprint === fp && t.status !== "done" && t.status !== "cancelled");
             if (existingTask) {
                 existingTask.file = file;
+                existingTask.size = file.size;
                 resumeUploadTask(existingTask.id);
                 return showStatus(`Resuming "${draft.name}"...`);
             }
@@ -5607,6 +5609,7 @@
             const resumedTask = {
                 id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                 file,
+                size: file.size,
                 name: draft.name || file.name,
                 targetPath: draft.targetPath || "/",
                 fingerprint: fp,
@@ -5773,6 +5776,7 @@
                 const task = {
                     id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
                     file,
+                    size: file.size,
                     name: finalName,
                     targetPath: resumedPath,
                     fingerprint,
@@ -6062,6 +6066,7 @@
                 } else {
                     const totalChunks = Math.ceil(task.file.size / CHUNK_SIZE);
                     task.totalChunks = totalChunks;
+                    task.size = task.file.size;
                     if (!Array.isArray(task.uploadedChunks)) task.uploadedChunks = [];
                     if (!task.fingerprint) {
                         try { task.fingerprint = await computeFileFingerprint(task.file); } catch (e) {}
@@ -6240,11 +6245,12 @@
                     task.status = "cancelled";
                     if (task.xhr) { try { task.xhr.abort(); } catch (e) {} }
                     if (task.fingerprint && task.uploadedChunks.length > 0) {
+                        const fileSize = task.file ? task.file.size : (task.size || 0);
                         await idbSaveDraft({
                             fingerprint: task.fingerprint,
                             name: task.name,
-                            size: task.file ? task.file.size : 0,
-                            totalChunks: task.totalChunks || (task.file ? Math.ceil(task.file.size / CHUNK_SIZE) : task.uploadedChunks.length),
+                            size: fileSize,
+                            totalChunks: task.totalChunks || (fileSize ? Math.ceil(fileSize / CHUNK_SIZE) : task.uploadedChunks.length),
                             targetPath: task.targetPath,
                             uploadedChunks: task.uploadedChunks,
                             thumbFileId: task.thumbFileId || "",
