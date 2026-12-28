@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="robots" content="noindex, nofollow">
-    <title>TeleCloud Drive v10.8.7</title>
+    <title>TeleCloud Drive v10.8.8</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         :root {
@@ -371,6 +371,22 @@
         .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
         .modal-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; flex: 1; }
 
+        /* Bulk Rename Modal (v10.8.8) */
+        .br-tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 11px; margin-bottom: 12px; }
+        .br-tab { flex: 1; border: none; background: transparent; color: var(--muted); padding: 7px 6px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap; }
+        .br-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1); }
+        .br-row { display: flex; gap: 8px; align-items: center; }
+        .br-row .modal-input { margin-bottom: 10px; }
+        .br-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 5px; }
+        .br-note { background: var(--warn-soft); color: var(--warn); border-radius: 9px; padding: 7px 10px; font-size: 11.5px; font-weight: 600; margin-bottom: 10px; display: none; }
+        .br-preview-box { background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 8px 10px; max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+        .br-preview-item { font-size: 12px; line-height: 1.35; word-break: break-all; border-bottom: 1px dashed var(--border); padding-bottom: 5px; }
+        .br-preview-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .br-old { color: var(--muted); }
+        .br-arrow { color: var(--primary); font-weight: 700; margin: 0 4px; }
+        .br-new { color: var(--text); font-weight: 600; }
+        .br-new.unchanged { color: var(--muted); font-weight: 500; }
+
         .share-exp-row { display: flex; gap: 8px; margin-bottom: 12px; }
         .share-exp-btn { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s; }
         .share-exp-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
@@ -428,40 +444,51 @@
             display: none;
         }
 
-        /* Samsung One UI-Style Built-in Photo Editor (v10.8.6) */
+        /* Minimal Samsung One UI-Style Built-in Photo Editor (v10.8.8) */
         #photoEditorOverlay { position: fixed; inset: 0; background: #000000; color: #f8fafc; z-index: 220; display: none; flex-direction: column; user-select: none; -webkit-user-select: none; }
         #photoEditorOverlay.open { display: flex; }
 
-        .pe-topbar { height: 56px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(12, 14, 18, 0.94); border-bottom: 1px solid rgba(255, 255, 255, 0.08); flex-shrink: 0; }
-        .pe-top-left, .pe-top-right { display: flex; align-items: center; gap: 6px; }
-        .pe-icon-btn { width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent; color: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, transform 0.12s; }
-        .pe-icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+        .pe-topbar { height: 48px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #000000; flex-shrink: 0; }
+        .pe-top-left, .pe-top-right { display: flex; align-items: center; gap: 4px; }
+        .pe-icon-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: transparent; color: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, transform 0.12s; }
+        .pe-icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
         .pe-icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.18); }
 
-        .pe-compare-btn { height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #e2e8f0; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: none; transition: background 0.15s, border-color 0.15s; }
-        .pe-compare-btn.active { background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #ffffff; }
+        .pe-nav-pill { display: inline-flex; align-items: center; gap: 2px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 99px; padding: 2px; }
+        .pe-nav-pill.hidden { display: none; }
+        .pe-nav-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: #f8fafc; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.14s, opacity 0.14s; }
+        .pe-nav-btn:active { background: rgba(255, 255, 255, 0.18); }
+        .pe-nav-btn:disabled { opacity: 0.28; cursor: not-allowed; }
+        .pe-nav-count { font-size: 11.5px; font-weight: 600; color: #cbd5e1; padding: 0 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-        .pe-text-btn { height: 34px; padding: 0 12px; border-radius: 99px; border: none; background: transparent; color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+        .pe-text-btn { height: 32px; padding: 0 10px; border-radius: 99px; border: none; background: transparent; color: #cbd5e1; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
         .pe-text-btn:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
-        .pe-text-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-        .pe-save-btn { height: 34px; padding: 0 18px; border-radius: 99px; border: none; background: #38bdf8; color: #090d16; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: transform 0.12s, opacity 0.15s; }
+        .pe-text-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+        .pe-save-btn { height: 32px; padding: 0 15px; border-radius: 99px; border: none; background: #38bdf8; color: #090d16; font-size: 13px; font-weight: 700; cursor: pointer; transition: transform 0.12s, opacity 0.15s; }
         .pe-save-btn:active { transform: scale(0.95); }
-        .pe-save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pe-save-btn:disabled { opacity: 0.36; cursor: not-allowed; }
 
-        .pe-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 18px 16px; overflow: hidden; background: #000000; touch-action: none; }
-        .pe-stage-inner { position: relative; display: none; line-height: 0; overflow: hidden; border-radius: 2px; box-shadow: 0 10px 36px rgba(0, 0, 0, 0.7); }
+        .pe-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 8px 10px; overflow: hidden; background: #000000; touch-action: none; }
+        .pe-stage-inner { position: relative; display: none; line-height: 0; overflow: hidden; border-radius: 2px; }
         .pe-stage-inner.ready { display: block; }
         #pePreviewCanvas { display: block; width: 100%; height: 100%; will-change: filter; }
         #peOrigCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; z-index: 4; object-fit: contain; background: #000; }
         #peStage.comparing #peOrigCanvas { display: block; }
         #peStage.comparing #peCropOverlay { opacity: 0; pointer-events: none; }
 
-        .pe-compare-pill { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.86); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); padding: 4px 12px; border-radius: 99px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity 0.14s ease; z-index: 12; }
+        .pe-compare-btn { position: absolute; top: 8px; right: 10px; z-index: 12; height: 28px; padding: 0 10px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(15, 23, 42, 0.72); color: #e2e8f0; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; touch-action: none; backdrop-filter: blur(6px); transition: background 0.15s, border-color 0.15s; }
+        .pe-compare-btn.active { background: rgba(56, 189, 248, 0.28); border-color: #38bdf8; color: #ffffff; }
+
+        .pe-bg-badge { position: absolute; top: 8px; left: 10px; z-index: 12; height: 26px; padding: 0 10px; border-radius: 99px; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; font-size: 11px; font-weight: 600; display: none; align-items: center; gap: 6px; backdrop-filter: blur(6px); cursor: pointer; }
+        .pe-bg-badge.visible { display: inline-flex; }
+        .pe-bg-dot { width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; animation: pulseAnim 1s infinite; }
+
+        .pe-compare-pill { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.86); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); padding: 3px 11px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; pointer-events: none; opacity: 0; transition: opacity 0.14s ease; z-index: 12; }
         #peStage.comparing .pe-compare-pill { opacity: 1; }
 
-        .pe-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 0, 0, 0.85); color: #cbd5e1; font-size: 13.5px; font-weight: 600; z-index: 15; }
+        .pe-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 0, 0, 0.82); color: #cbd5e1; font-size: 13px; font-weight: 600; z-index: 15; }
         .pe-loading.hidden { display: none; }
-        .pe-spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.16); border-top-color: #38bdf8; animation: peSpin 0.8s linear infinite; }
+        .pe-spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.16); border-top-color: #38bdf8; animation: peSpin 0.8s linear infinite; }
         @keyframes peSpin { to { transform: rotate(360deg); } }
 
         /* Samsung One UI L-Bracket Crop Overlay */
@@ -471,8 +498,8 @@
         #peCropOverlay.inactive #peCropBox { border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.78); }
         #peCropOverlay.inactive.full-frame #peCropBox { border-color: transparent; box-shadow: none; }
 
-        .pe-crop-grid { position: absolute; inset: 0; pointer-events: none; opacity: 0.38; transition: opacity 0.15s ease; }
-        #peCropBox.dragging .pe-crop-grid { opacity: 0.92; }
+        .pe-crop-grid { position: absolute; inset: 0; pointer-events: none; opacity: 0.34; transition: opacity 0.15s ease; }
+        #peCropBox.dragging .pe-crop-grid { opacity: 0.9; }
         #peCropOverlay.inactive .pe-crop-grid { opacity: 0; }
         .pe-grid-v1, .pe-grid-v2 { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.72); }
         .pe-grid-v1 { left: 33.333%; }
@@ -483,50 +510,52 @@
 
         .pe-corner { position: absolute; width: 38px; height: 38px; z-index: 8; touch-action: none; }
         #peCropOverlay.inactive .pe-corner { display: none; }
-        .pe-corner::after { content: ""; position: absolute; width: 20px; height: 20px; border-color: #ffffff; border-style: solid; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.75)); }
+        .pe-corner::after { content: ""; position: absolute; width: 18px; height: 18px; border-color: #ffffff; border-style: solid; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.75)); }
         .pe-corner.nw { top: -10px; left: -10px; cursor: nwse-resize; }
-        .pe-corner.nw::after { top: 8px; left: 8px; border-width: 3.5px 0 0 3.5px; border-top-left-radius: 3px; }
+        .pe-corner.nw::after { top: 8px; left: 8px; border-width: 3px 0 0 3px; border-top-left-radius: 3px; }
         .pe-corner.ne { top: -10px; right: -10px; cursor: nesw-resize; }
-        .pe-corner.ne::after { top: 8px; right: 8px; border-width: 3.5px 3.5px 0 0; border-top-right-radius: 3px; }
+        .pe-corner.ne::after { top: 8px; right: 8px; border-width: 3px 3px 0 0; border-top-right-radius: 3px; }
         .pe-corner.sw { bottom: -10px; left: -10px; cursor: nesw-resize; }
-        .pe-corner.sw::after { bottom: 8px; left: 8px; border-width: 0 0 3.5px 3.5px; border-bottom-left-radius: 3px; }
+        .pe-corner.sw::after { bottom: 8px; left: 8px; border-width: 0 0 3px 3px; border-bottom-left-radius: 3px; }
         .pe-corner.se { bottom: -10px; right: -10px; cursor: nwse-resize; }
-        .pe-corner.se::after { bottom: 8px; right: 8px; border-width: 0 3.5px 3.5px 0; border-bottom-right-radius: 3px; }
+        .pe-corner.se::after { bottom: 8px; right: 8px; border-width: 0 3px 3px 0; border-bottom-right-radius: 3px; }
 
-        /* Samsung One UI Bottom Control Dock */
-        .pe-dock { background: #101319; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: env(safe-area-inset-bottom, 0px); flex-shrink: 0; }
-        .pe-panel { display: none; padding: 14px 16px 12px; min-height: 112px; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+        /* Minimal Dark Studio Bottom Dock */
+        .pe-dock { background: #07090d; border-top: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: env(safe-area-inset-bottom, 0px); flex-shrink: 0; }
+        .pe-panel { display: none; padding: 8px 12px 6px; min-height: 58px; align-items: center; justify-content: center; flex-direction: column; gap: 8px; }
         .pe-panel.active { display: flex; }
+        #pePanelAdjust.active { padding-top: 6px; min-height: 98px; }
 
-        .pe-ratio-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; width: 100%; max-width: 460px; }
-        .pe-pill-btn { height: 36px; padding: 0 15px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #cbd5e1; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+        .pe-ratio-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; max-width: 440px; padding: 2px 0; }
+        .pe-ratio-row::-webkit-scrollbar { display: none; }
+        .pe-pill-btn { height: 31px; padding: 0 13px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
         .pe-pill-btn:active { transform: scale(0.95); }
         .pe-pill-btn.active { background: #38bdf8; border-color: #38bdf8; color: #090d16; font-weight: 700; }
 
-        .pe-transform-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; max-width: 460px; }
-        .pe-circle-action { display: flex; flex-direction: column; align-items: center; gap: 6px; border: none; background: transparent; color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer; min-width: 64px; }
-        .pe-circle-icon { width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc; display: flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s, transform 0.12s; position: relative; }
+        .pe-transform-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; max-width: 420px; }
+        .pe-circle-action { display: flex; flex-direction: column; align-items: center; gap: 4px; border: none; background: transparent; color: #94a3b8; font-size: 10.5px; font-weight: 600; cursor: pointer; min-width: 58px; }
+        .pe-circle-icon { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; display: flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s, transform 0.12s; position: relative; }
         .pe-circle-action:active .pe-circle-icon { transform: scale(0.92); background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #38bdf8; }
         .pe-circle-action.active { color: #38bdf8; }
-        .pe-circle-action.active .pe-circle-icon { background: rgba(56, 189, 248, 0.2); border-color: #38bdf8; color: #38bdf8; }
-        .pe-adj-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; display: none; box-shadow: 0 0 6px rgba(56, 189, 248, 0.9); }
+        .pe-circle-action.active .pe-circle-icon { background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; color: #38bdf8; }
+        .pe-adj-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: #38bdf8; display: none; box-shadow: 0 0 6px rgba(56, 189, 248, 0.9); }
         .pe-circle-action.edited .pe-adj-dot { display: block; }
 
         /* Samsung One UI Horizontal Tick-Mark Ruler Slider */
-        .pe-ruler-wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 6px; touch-action: none; }
-        .pe-ruler-meta { display: flex; align-items: center; justify-content: center; gap: 8px; }
-        .pe-ruler-label { font-size: 12px; font-weight: 600; color: #94a3b8; }
-        .pe-ruler-val { min-width: 42px; text-align: center; padding: 2px 10px; border-radius: 99px; background: rgba(56, 189, 248, 0.16); color: #38bdf8; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .pe-ruler-track { position: relative; width: 100%; height: 42px; overflow: hidden; cursor: ew-resize; touch-action: none; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%); }
-        .pe-ruler-strip { position: absolute; top: 8px; bottom: 8px; left: 50%; width: 520px; margin-left: -260px; will-change: transform; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0 2px, transparent 2px 50px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0 1.5px, transparent 1.5px 10px); background-position: center 0, center 6px; background-size: 500px 20px, 500px 14px; background-repeat: no-repeat; }
-        .pe-ruler-zero { position: absolute; top: 0; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: #f8fafc; transform: translateX(-50%); }
-        .pe-ruler-needle { position: absolute; top: 5px; bottom: 5px; left: 50%; width: 2.5px; border-radius: 99px; background: #38bdf8; transform: translateX(-50%); pointer-events: none; box-shadow: 0 0 10px rgba(56, 189, 248, 0.85); }
+        .pe-ruler-wrap { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; gap: 3px; touch-action: none; }
+        .pe-ruler-meta { display: flex; align-items: center; justify-content: center; gap: 7px; }
+        .pe-ruler-label { font-size: 11.5px; font-weight: 600; color: #94a3b8; }
+        .pe-ruler-val { min-width: 38px; text-align: center; padding: 1px 9px; border-radius: 99px; background: rgba(56, 189, 248, 0.16); color: #38bdf8; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .pe-ruler-track { position: relative; width: 100%; height: 34px; overflow: hidden; cursor: ew-resize; touch-action: none; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 13%, #000 87%, transparent 100%); }
+        .pe-ruler-strip { position: absolute; top: 6px; bottom: 6px; left: 50%; width: 520px; margin-left: -260px; will-change: transform; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0 2px, transparent 2px 50px), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0 1.5px, transparent 1.5px 10px); background-position: center 0, center 5px; background-size: 500px 18px, 500px 12px; background-repeat: no-repeat; }
+        .pe-ruler-zero { position: absolute; top: 0; left: 50%; width: 4px; height: 4px; border-radius: 50%; background: #f8fafc; transform: translateX(-50%); }
+        .pe-ruler-needle { position: absolute; top: 4px; bottom: 4px; left: 50%; width: 2px; border-radius: 99px; background: #38bdf8; transform: translateX(-50%); pointer-events: none; box-shadow: 0 0 8px rgba(56, 189, 248, 0.85); }
 
-        .pe-adjust-tools { display: flex; align-items: center; justify-content: center; gap: 20px; width: 100%; max-width: 420px; }
+        .pe-adjust-tools { display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; max-width: 400px; }
 
-        .pe-tabs { display: flex; align-items: center; justify-content: space-around; border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 6px 12px 10px; max-width: 520px; margin: 0 auto; width: 100%; }
-        .pe-tab-btn { flex: 1; border: none; background: transparent; color: #94a3b8; padding: 6px 8px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; cursor: pointer; transition: color 0.15s, background 0.15s; }
-        .pe-tab-btn.active { color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+        .pe-tabs { display: flex; align-items: center; justify-content: space-around; border-top: 1px solid rgba(255, 255, 255, 0.05); padding: 4px 12px 7px; max-width: 480px; margin: 0 auto; width: 100%; }
+        .pe-tab-btn { flex: 1; border: none; background: transparent; color: #64748b; padding: 5px 8px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: color 0.15s, background 0.15s; }
+        .pe-tab-btn.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
 
         #statusBar { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: var(--toast-bg); color: var(--toast-text); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 600; display: none; z-index: 300; box-shadow: 0 8px 20px rgba(0,0,0,0.28); max-width: 90%; text-align: center; }
     </style>
@@ -642,7 +671,7 @@
                 </div>
                 <div class="drawer-title-wrap">
                     <div class="drawer-title">TeleCloud</div>
-                    <span class="drawer-version">v10.8.7</span>
+                    <span class="drawer-version">v10.8.8</span>
                 </div>
             </div>
             <button type="button" class="mini-btn" onclick="closeDrawer()" title="Close Menu">✕</button>
@@ -863,7 +892,7 @@
                 <span>Save Edited Photo</span>
                 <button type="button" class="mini-btn" onclick="closeModal('editorSaveModal')">✕</button>
             </div>
-            <div class="modal-desc" id="editorSaveDesc">Choose how you want to save your edited photo:</div>
+            <div class="modal-desc" id="editorSaveDesc">Uploads in the background so you can keep editing immediately:</div>
             <div class="modal-list">
                 <button type="button" class="btn btn-primary btn-full" id="btnEditorSaveCopy" onclick="executeEditorSave('copy')">Save as Copy (Keep Original)</button>
                 <button type="button" class="btn btn-danger btn-full" id="btnEditorSaveReplace" onclick="executeEditorSave('replace')">Replace Original</button>
@@ -927,10 +956,60 @@
     <div class="modal-backdrop" id="renameModal">
         <div class="modal-card">
             <div class="modal-title" id="renameModalTitle">Rename</div>
-            <input type="text" id="renameItemInput" class="modal-input" placeholder="Enter new name">
+            <input type="text" id="renameItemInput" class="modal-input" placeholder="Enter new name" onkeydown="if(event.key==='Enter') confirmRenameItem()">
             <div class="modal-actions">
                 <button class="btn btn-soft" onclick="closeModal('renameModal')">Cancel</button>
                 <button class="btn btn-primary" onclick="confirmRenameItem()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="bulkRenameModal">
+        <div class="modal-card">
+            <div class="modal-title">
+                <span id="brModalTitle">Bulk Rename Files</span>
+                <button type="button" class="mini-btn" onclick="closeModal('bulkRenameModal')">✕</button>
+            </div>
+            <div class="br-note" id="brSkipNote"></div>
+            <div class="br-tabs">
+                <button type="button" class="br-tab active" id="brTabNumber" onclick="setBulkRenameMode('number')">Numbering</button>
+                <button type="button" class="br-tab" id="brTabAffix" onclick="setBulkRenameMode('affix')">Prefix / Suffix</button>
+                <button type="button" class="br-tab" id="brTabReplace" onclick="setBulkRenameMode('replace')">Find & Replace</button>
+            </div>
+
+            <div id="brPaneNumber">
+                <div class="br-row">
+                    <div style="flex:1;">
+                        <label class="br-label">Base Name</label>
+                        <input type="text" id="brBaseInput" class="modal-input" placeholder="e.g. Goa_Trip" oninput="updateBulkRenamePreview()">
+                    </div>
+                    <div style="width:86px;">
+                        <label class="br-label">Start #</label>
+                        <input type="number" id="brStartNum" class="modal-input" value="1" min="0" oninput="updateBulkRenamePreview()">
+                    </div>
+                </div>
+            </div>
+
+            <div id="brPaneAffix" style="display:none;">
+                <label class="br-label">Prefix (Before Name)</label>
+                <input type="text" id="brPrefixInput" class="modal-input" placeholder="e.g. 2026_" oninput="updateBulkRenamePreview()">
+                <label class="br-label">Suffix (Before Extension)</label>
+                <input type="text" id="brSuffixInput" class="modal-input" placeholder="e.g. _edited" oninput="updateBulkRenamePreview()">
+            </div>
+
+            <div id="brPaneReplace" style="display:none;">
+                <label class="br-label">Find Text</label>
+                <input type="text" id="brFindInput" class="modal-input" placeholder="e.g. IMG_" oninput="updateBulkRenamePreview()">
+                <label class="br-label">Replace With</label>
+                <input type="text" id="brReplaceInput" class="modal-input" placeholder="e.g. Photo_" oninput="updateBulkRenamePreview()">
+            </div>
+
+            <div class="br-label" id="brPreviewLabel">Live Preview</div>
+            <div class="br-preview-box" id="brPreviewList"></div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-soft" onclick="closeModal('bulkRenameModal')">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmBulkRename" onclick="confirmBulkRename()">Rename</button>
             </div>
         </div>
     </div>
@@ -983,13 +1062,16 @@
         <div class="pe-topbar">
             <div class="pe-top-left">
                 <button type="button" class="pe-icon-btn" onclick="requestClosePhotoEditor()" title="Close Editor">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
-            <button type="button" class="pe-compare-btn" id="peCompareBtn" title="Press & hold to view original">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-                <span>Compare</span>
-            </button>
+
+            <div class="pe-nav-pill hidden" id="peNavPill">
+                <button type="button" class="pe-nav-btn" id="pePrevBtn" onclick="stepEditorPhoto(-1)" title="Previous Photo">‹</button>
+                <span class="pe-nav-count" id="peNavCount">1 / 1</span>
+                <button type="button" class="pe-nav-btn" id="peNextBtn" onclick="stepEditorPhoto(1)" title="Next Photo">›</button>
+            </div>
+
             <div class="pe-top-right">
                 <button type="button" class="pe-text-btn" id="peResetBtn" onclick="resetPhotoEditor()" disabled>Reset</button>
                 <button type="button" class="pe-save-btn" id="peSaveBtn" onclick="openEditorSaveModal()" disabled>Save</button>
@@ -997,7 +1079,15 @@
         </div>
 
         <div class="pe-stage" id="peStage">
+            <button type="button" class="pe-bg-badge" id="peBgBadge" onclick="openUploadModal()" title="View Background Uploads">
+                <span class="pe-bg-dot"></span>
+                <span id="peBgText">Saving 1</span>
+            </button>
             <div class="pe-compare-pill">Original</div>
+            <button type="button" class="pe-compare-btn" id="peCompareBtn" title="Press & hold to view original">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                <span>Compare</span>
+            </button>
             <div class="pe-loading hidden" id="peLoading">
                 <div class="pe-spinner"></div>
                 <div id="peLoadingText">Loading photo...</div>
@@ -1037,25 +1127,25 @@
                 <div class="pe-transform-row">
                     <button type="button" class="pe-circle-action" onclick="editorRotate(-90)">
                         <div class="pe-circle-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
                         </div>
                         <span>Rotate L</span>
                     </button>
                     <button type="button" class="pe-circle-action" onclick="editorRotate(90)">
                         <div class="pe-circle-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
                         </div>
                         <span>Rotate R</span>
                     </button>
                     <button type="button" class="pe-circle-action" id="peFlipHBtn" onclick="editorFlip('h')">
                         <div class="pe-circle-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m8 7-5 5 5 5V7Z"/><path d="m16 7 5 5-5 5V7Z"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="m8 7-5 5 5 5V7Z"/><path d="m16 7 5 5-5 5V7Z"/></svg>
                         </div>
                         <span>Flip H</span>
                     </button>
                     <button type="button" class="pe-circle-action" id="peFlipVBtn" onclick="editorFlip('v')">
                         <div class="pe-circle-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="m7 8 5-5 5 5H7Z"/><path d="m7 16 5 5 5-5H7Z"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="m7 8 5-5 5 5H7Z"/><path d="m7 16 5 5 5-5H7Z"/></svg>
                         </div>
                         <span>Flip V</span>
                     </button>
@@ -1079,21 +1169,21 @@
                     <button type="button" class="pe-circle-action active" id="peAdjBrightness" onclick="selectEditorAdjust('brightness')">
                         <div class="pe-circle-icon">
                             <span class="pe-adj-dot"></span>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
                         </div>
                         <span>Brightness</span>
                     </button>
                     <button type="button" class="pe-circle-action" id="peAdjContrast" onclick="selectEditorAdjust('contrast')">
                         <div class="pe-circle-icon">
                             <span class="pe-adj-dot"></span>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18V3Z" fill="currentColor"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18V3Z" fill="currentColor"/></svg>
                         </div>
                         <span>Contrast</span>
                     </button>
                     <button type="button" class="pe-circle-action" id="peAdjSaturation" onclick="selectEditorAdjust('saturation')">
                         <div class="pe-circle-icon">
                             <span class="pe-adj-dot"></span>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
                         </div>
                         <span>Saturation</span>
                     </button>
@@ -1102,15 +1192,15 @@
 
             <div class="pe-tabs">
                 <button type="button" class="pe-tab-btn active" id="peTabCrop" onclick="switchEditorTab('crop')">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
                     <span>Crop</span>
                 </button>
                 <button type="button" class="pe-tab-btn" id="peTabTransform" onclick="switchEditorTab('transform')">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
                     <span>Transform</span>
                 </button>
                 <button type="button" class="pe-tab-btn" id="peTabAdjust" onclick="switchEditorTab('adjust')">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
                     <span>Adjust</span>
                 </button>
             </div>
@@ -1130,6 +1220,7 @@
         const GRID_IMAGE_FALLBACK_MAX_BYTES = 5 * 1024 * 1024; // 5 MB guard for grid cards without thumbFileId
         const MIN_UPLOAD_INTERVAL_MS = 1500; // Smart pacing for fast/small uploads
         const SYNC_TIMEOUT_MS = 15000; // 15s timeout so Sync never hangs forever
+        const MAX_PENDING_EDITOR_SAVES = 5; // RAM safety cap for background editor saves
 
         if ("scrollRestoration" in history) {
             history.scrollRestoration = "manual";
@@ -1242,9 +1333,15 @@
         let moveRenderedFilesCount = 0;
         let moveScrollSentinelEl = null;
 
-        // Samsung One UI-Style Built-in Photo Editor State (v10.8.6)
+        // Samsung One UI-Style Built-in Photo Editor & Background Save Lock State (v10.8.8)
         let isEditorOpen = false;
         let editorSaving = false;
+        const pendingReplaceIds = new Set();
+
+        // Bulk Rename State (v10.8.8 — Files Only)
+        let bulkRenameMode = "number";
+        let bulkRenameTargets = [];
+        let bulkRenamePlan = [];
 
         const legacySort = localStorage.getItem("td_sort") || "newest";
         let folderSortMode = localStorage.getItem("td_sort_folders") || legacySort;
@@ -1277,6 +1374,24 @@
             const safe = sanitizeKey(raw);
             if (item) item.id = safe;
             return safe;
+        }
+
+        function isItemLockedForReplace(item) {
+            if (!item || pendingReplaceIds.size === 0) return false;
+            const id = item.id || ensureItemId(item);
+            return pendingReplaceIds.has(id);
+        }
+
+        function hasLockedItemInSelection(itemsArr) {
+            if (pendingReplaceIds.size === 0 || !Array.isArray(itemsArr)) return false;
+            return itemsArr.some(it => {
+                if (isItemLockedForReplace(it)) return true;
+                if (it && it.type === "folder") {
+                    const prefix = (it.path || "/") + it.name + "/";
+                    return fileHistory.some(child => child.path && child.path.startsWith(prefix) && isItemLockedForReplace(child));
+                }
+                return false;
+            });
         }
 
         function formatBytes(bytes) {
@@ -1657,6 +1772,7 @@
         }
 
         async function idbSaveTask(task) {
+            if (!task || task.isEditorSave) return;
             try {
                 const db = await openUploadDB();
                 const tx = db.transaction(IDB_STORE, "readwrite");
@@ -2156,10 +2272,10 @@
             return `${WORKER_BASE}/api/stream?id=${encodeURIComponent(id)}&name=${encodeURIComponent(item.name || "video.mp4")}&token=${encodeURIComponent(mediaToken)}`;
         }
 
-        function fetchPrivateFile(fileId, fileName = "file") {
-            return fetch(`${WORKER_BASE}/api/file?fileId=${encodeURIComponent(fileId)}&name=${encodeURIComponent(fileName)}`, {
-                headers: { "X-App-Password": appPassword }
-            });
+        function fetchPrivateFile(fileId, fileName = "file", signal = null) {
+            const opts = { headers: { "X-App-Password": appPassword } };
+            if (signal) opts.signal = signal;
+            return fetch(`${WORKER_BASE}/api/file?fileId=${encodeURIComponent(fileId)}&name=${encodeURIComponent(fileName)}`, opts);
         }
 
         async function getTelegramDirectUrl(fileId) {
@@ -2651,7 +2767,7 @@
             restorePendingUploadsFromDB();
         }
 
-        // --- PER-FILE FIREBASE SYNC (v10.8.6 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
+        // --- PER-FILE FIREBASE SYNC (v10.8.8 Hybrid: 15s Timeout + Auto-Retry + Local Cache) ---
         async function fetchFromCloud(opts = {}) {
             const silent = Boolean(opts.silent);
             if (activeSyncController) {
@@ -3548,6 +3664,10 @@
         }
 
         function openRenameModal(item) {
+            if (!item) return;
+            if (isItemLockedForReplace(item) || (item.type === "folder" && hasLockedItemInSelection([item]))) {
+                return showStatus("This item is updating in background. Please wait until upload finishes.");
+            }
             itemToRename = item;
             document.getElementById("renameModalTitle").innerText = item.type === "folder" ? "Rename Folder" : "Rename File";
             const inp = document.getElementById("renameItemInput");
@@ -3601,6 +3721,221 @@
             renderFiles({ keepScroll: true });
             const ok = await fbPatchChannel(updates);
             if (ok) showStatus("Renamed successfully.");
+            else restoreSnapshot(snap);
+        }
+
+        // --- Bulk Rename (v10.8.8 — Files Only, Live Preview, Single Firebase PATCH, Zero Telegram Calls) ---
+        function splitFileNameExt(name = "") {
+            const str = String(name || "file");
+            const dot = str.lastIndexOf(".");
+            if (dot > 0 && dot < str.length - 1) {
+                return { base: str.slice(0, dot), ext: str.slice(dot) };
+            }
+            return { base: str, ext: "" };
+        }
+
+        function escapeRegExpStr(str) {
+            return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }
+
+        function openBulkRenameModal() {
+            const orderedSelected = currentVisibleItems.filter(it => selectedItems.has(it));
+            const extraSelected = [...selectedItems].filter(it => !orderedSelected.includes(it));
+            const allSel = [...orderedSelected, ...extraSelected];
+
+            const foldersSkipped = allSel.filter(it => it.type === "folder").length;
+            const lockedSkipped = allSel.filter(it => it.type !== "folder" && isItemLockedForReplace(it)).length;
+            const filesOnly = allSel.filter(it => it.type !== "folder" && !isItemLockedForReplace(it));
+
+            if (filesOnly.length === 0) {
+                return showStatus(lockedSkipped > 0
+                    ? "Selected photos are updating in background. Please wait."
+                    : "Bulk Rename works on files only.");
+            }
+            if (filesOnly.length === 1 && foldersSkipped === 0 && lockedSkipped === 0) {
+                openRenameModal(filesOnly[0]);
+                return;
+            }
+
+            bulkRenameTargets = filesOnly;
+            document.getElementById("brModalTitle").innerText = `Bulk Rename (${filesOnly.length} file${filesOnly.length === 1 ? "" : "s"})`;
+
+            const noteEl = document.getElementById("brSkipNote");
+            const notes = [];
+            if (foldersSkipped > 0) notes.push(`${foldersSkipped} folder(s) skipped (files only)`);
+            if (lockedSkipped > 0) notes.push(`${lockedSkipped} updating photo(s) skipped`);
+            if (notes.length > 0) {
+                noteEl.innerText = notes.join(" • ");
+                noteEl.style.display = "block";
+            } else {
+                noteEl.style.display = "none";
+            }
+
+            document.getElementById("brBaseInput").value = "";
+            document.getElementById("brStartNum").value = "1";
+            document.getElementById("brPrefixInput").value = "";
+            document.getElementById("brSuffixInput").value = "";
+            document.getElementById("brFindInput").value = "";
+            document.getElementById("brReplaceInput").value = "";
+
+            setBulkRenameMode("number");
+            openModal("bulkRenameModal");
+            setTimeout(() => {
+                const bInp = document.getElementById("brBaseInput");
+                if (bInp) bInp.focus();
+            }, 100);
+        }
+
+        function setBulkRenameMode(mode) {
+            bulkRenameMode = mode;
+            document.getElementById("brTabNumber").classList.toggle("active", mode === "number");
+            document.getElementById("brTabAffix").classList.toggle("active", mode === "affix");
+            document.getElementById("brTabReplace").classList.toggle("active", mode === "replace");
+            document.getElementById("brPaneNumber").style.display = mode === "number" ? "block" : "none";
+            document.getElementById("brPaneAffix").style.display = mode === "affix" ? "block" : "none";
+            document.getElementById("brPaneReplace").style.display = mode === "replace" ? "block" : "none";
+            updateBulkRenamePreview();
+        }
+
+        function computeBulkRenamePlan() {
+            const targetSet = new Set(bulkRenameTargets);
+            const usedByPath = new Map();
+
+            fileHistory.forEach(it => {
+                if (it.type === "folder" || targetSet.has(it)) return;
+                const p = it.path || "/";
+                if (!usedByPath.has(p)) usedByPath.set(p, new Set());
+                if (it.name) usedByPath.get(p).add(it.name.toLowerCase());
+            });
+
+            const baseInput = (document.getElementById("brBaseInput").value || "").trim().replace(/\//g, "");
+            const startNumRaw = parseInt(document.getElementById("brStartNum").value, 10);
+            const startNum = Number.isFinite(startNumRaw) && startNumRaw >= 0 ? startNumRaw : 1;
+            const prefix = (document.getElementById("brPrefixInput").value || "").replace(/\//g, "");
+            const suffix = (document.getElementById("brSuffixInput").value || "").replace(/\//g, "");
+            const findText = (document.getElementById("brFindInput").value || "").replace(/\//g, "");
+            const replaceText = (document.getElementById("brReplaceInput").value || "").replace(/\//g, "");
+            const findRegex = findText ? new RegExp(escapeRegExpStr(findText), "gi") : null;
+
+            const plan = [];
+            let autoFixedDupes = 0;
+
+            bulkRenameTargets.forEach((item, idx) => {
+                const oldName = item.name || "file";
+                const { base, ext } = splitFileNameExt(oldName);
+                let proposedBase = base;
+
+                if (bulkRenameMode === "number") {
+                    if (baseInput) proposedBase = `${baseInput} (${startNum + idx})`;
+                } else if (bulkRenameMode === "affix") {
+                    proposedBase = `${prefix}${base}${suffix}`.trim();
+                } else if (bulkRenameMode === "replace") {
+                    if (findRegex) proposedBase = base.replace(findRegex, replaceText).trim();
+                }
+
+                if (!proposedBase) proposedBase = base || "file";
+                let candidate = `${proposedBase}${ext}`;
+
+                const p = item.path || "/";
+                if (!usedByPath.has(p)) usedByPath.set(p, new Set());
+                const usedSet = usedByPath.get(p);
+
+                if (usedSet.has(candidate.toLowerCase())) {
+                    autoFixedDupes++;
+                    let n = 1;
+                    let alt = `${proposedBase} (${n})${ext}`;
+                    while (usedSet.has(alt.toLowerCase())) {
+                        n++;
+                        alt = `${proposedBase} (${n})${ext}`;
+                    }
+                    candidate = alt;
+                }
+                usedSet.add(candidate.toLowerCase());
+
+                plan.push({
+                    item,
+                    oldName,
+                    newName: candidate,
+                    changed: candidate !== oldName
+                });
+            });
+
+            return { plan, autoFixedDupes };
+        }
+
+        function updateBulkRenamePreview() {
+            const box = document.getElementById("brPreviewList");
+            const btn = document.getElementById("btnConfirmBulkRename");
+            const lbl = document.getElementById("brPreviewLabel");
+            if (!box || !btn) return;
+
+            if (bulkRenameMode === "number" && !(document.getElementById("brBaseInput").value || "").trim()) {
+                bulkRenamePlan = [];
+                box.innerHTML = `<div class="br-preview-item"><span class="br-old">Enter a base name above to see live preview.</span></div>`;
+                lbl.innerText = "Live Preview";
+                btn.disabled = true;
+                btn.innerText = "Rename";
+                return;
+            }
+
+            const { plan, autoFixedDupes } = computeBulkRenamePlan();
+            bulkRenamePlan = plan;
+            const changedCount = plan.filter(p => p.changed).length;
+
+            lbl.innerText = autoFixedDupes > 0
+                ? `Live Preview (${changedCount} changing • ${autoFixedDupes} clash auto-numbered)`
+                : `Live Preview (${changedCount} of ${plan.length} changing)`;
+
+            box.innerHTML = "";
+            const previewLimit = Math.min(plan.length, 40);
+            for (let i = 0; i < previewLimit; i++) {
+                const row = plan[i];
+                const div = document.createElement("div");
+                div.className = "br-preview-item";
+                const oldSp = document.createElement("span");
+                oldSp.className = "br-old";
+                oldSp.innerText = row.oldName;
+                const arrSp = document.createElement("span");
+                arrSp.className = "br-arrow";
+                arrSp.innerText = "→";
+                const newSp = document.createElement("span");
+                newSp.className = "br-new" + (row.changed ? "" : " unchanged");
+                newSp.innerText = row.changed ? row.newName : "(no change)";
+                div.append(oldSp, arrSp, newSp);
+                box.appendChild(div);
+            }
+            if (plan.length > previewLimit) {
+                const more = document.createElement("div");
+                more.className = "br-preview-item";
+                more.innerHTML = `<span class="br-old">...and ${plan.length - previewLimit} more file(s)</span>`;
+                box.appendChild(more);
+            }
+
+            btn.disabled = changedCount === 0;
+            btn.innerText = changedCount > 0 ? `Rename (${changedCount})` : "Rename";
+        }
+
+        async function confirmBulkRename() {
+            const toRename = bulkRenamePlan.filter(p => p.changed);
+            if (toRename.length === 0) return;
+
+            const snap = snapshotState();
+            const updates = {};
+            toRename.forEach(entry => {
+                const id = ensureItemId(entry.item);
+                entry.item.name = entry.newName;
+                updates[`files/${id}/name`] = entry.newName;
+            });
+
+            closeModal("bulkRenameModal");
+            bulkRenameTargets = [];
+            bulkRenamePlan = [];
+            if (isMultiSelect) exitMultiSelect();
+
+            showStatus(`Renaming ${toRename.length} file(s)...`, false);
+            renderFiles({ keepScroll: true });
+            const ok = await fbPatchChannel(updates);
+            if (ok) showStatus(`Renamed ${toRename.length} file(s).`);
             else restoreSnapshot(snap);
         }
 
@@ -3673,6 +4008,7 @@
             } else {
                 const selArr = [...selectedItems];
                 const allStarred = selArr.length > 0 && selArr.every(it => Boolean(it.isStarred));
+                const filesInSel = selArr.filter(it => it.type !== "folder");
 
                 if (selectedItems.size === 1) {
                     const onlyItem = selArr[0];
@@ -3681,6 +4017,8 @@
                     if (onlyItem.type !== "folder" && isPrivateMode()) {
                         wrap.appendChild(mkBtn(ICONS.share, "Share", "", () => openShareModal(onlyItem)));
                     }
+                } else if (filesInSel.length >= 1) {
+                    wrap.appendChild(mkBtn(ICONS.rename, "Rename", "", openBulkRenameModal));
                 }
                 wrap.appendChild(mkBtn(allStarred ? ICONS.starFilled : ICONS.star, allStarred ? "Unstar" : "Star", allStarred ? "warn" : "", () => toggleStarItems(selArr)));
                 wrap.appendChild(mkBtn(ICONS.download, "Download", "primary", openBatchDownloadModal));
@@ -3797,6 +4135,9 @@
 
         function openBatchMoveModal() {
             if (selectedItems.size === 0) return;
+            if (hasLockedItemInSelection([...selectedItems])) {
+                return showStatus("Wait for background photo edit upload to finish before moving.");
+            }
             moveCurrentPath = "/";
             const inp = document.getElementById("moveSearchInput");
             if (inp) inp.value = "";
@@ -4205,6 +4546,9 @@
         }
 
         async function executeBatchMove(targetPath) {
+            if (hasLockedItemInSelection([...selectedItems])) {
+                return showStatus("Wait for background photo edit upload to finish before moving.");
+            }
             const hadMoveState = Boolean(history.state && history.state.view === "move");
             const wasMulti = isMultiSelect;
             const snap = snapshotState();
@@ -4267,6 +4611,9 @@
         function confirmBatchDelete() {
             const count = selectedItems.size;
             if (count === 0) return;
+            if (hasLockedItemInSelection([...selectedItems])) {
+                return showStatus("Wait for background photo edit upload to finish before deleting.");
+            }
             openConfirm("Move to Recycle Bin?", `Move ${count} selected item(s) to the Recycle Bin?`, "Move to Bin", "btn-danger", async () => {
                 const snap = snapshotState();
                 const allToMove = collectWithNested([...selectedItems], fileHistory);
@@ -4883,11 +5230,32 @@
             }
         }
 
-        // --- Upload Manager (Single + Unlimited 19 MB Chunked Upload + Smart Video/Image Thumbnails + Auto-Cleanup) ---
+        // --- Upload Manager (Single + Unlimited 19 MB Chunked + Editor BG Save Queue + Rate-Limit Safety) ---
         function openUploadModal() {
             renderUploadQueue();
             const replaceFab = Boolean(history.state && history.state.view === "fab");
             openModal("uploadModal", replaceFab);
+        }
+
+        function getPendingEditorSaveCount() {
+            return uploadTasks.filter(t => t.isEditorSave && t.status !== "done" && t.status !== "cancelled").length;
+        }
+
+        function updateEditorBgBadge() {
+            const badge = document.getElementById("peBgBadge");
+            const txt = document.getElementById("peBgText");
+            if (!badge || !txt) return;
+            const pending = uploadTasks.filter(t => t.isEditorSave && (t.status === "uploading" || t.status === "queued" || t.status === "waiting")).length;
+            const failed = uploadTasks.filter(t => t.isEditorSave && (t.status === "failed" || t.status === "paused")).length;
+            if (pending > 0) {
+                txt.innerText = `Saving ${pending}`;
+                badge.classList.add("visible");
+            } else if (failed > 0) {
+                txt.innerText = `Paused (${failed})`;
+                badge.classList.add("visible");
+            } else {
+                badge.classList.remove("visible");
+            }
         }
 
         async function handleUploadSelection(files) {
@@ -5066,10 +5434,60 @@
             return true;
         }
 
+        async function commitEditorReplaceRecord(task, newMsgId, newFileId, newThumbId) {
+            const targetId = task.editorTargetId;
+            const targetItem = fileHistory.find(it => (it.id && it.id === targetId) || it === task.editorTargetItem);
+            if (!targetItem) {
+                return await commitUploadedFileRecord(task, {
+                    type: "file",
+                    msgId: newMsgId,
+                    fileId: newFileId,
+                    name: task.name,
+                    size: task.file.size,
+                    path: task.targetPath,
+                    thumbFileId: newThumbId,
+                    uploadedAt: Date.now()
+                });
+            }
+
+            const snap = snapshotState();
+            const oldMsgId = targetItem.msgId;
+            const oldFileId = targetItem.fileId;
+            const oldThumbId = targetItem.thumbFileId;
+            const itemId = ensureItemId(targetItem);
+
+            targetItem.msgId = newMsgId;
+            targetItem.fileId = newFileId;
+            targetItem.name = task.name;
+            targetItem.size = task.file.size;
+            targetItem.thumbFileId = newThumbId;
+
+            const ok = await fbPatchChannel({ [`files/${itemId}`]: targetItem });
+            if (!ok) {
+                restoreSnapshot(snap);
+                deleteTelegramMessageSafe(newMsgId).catch(() => {});
+                return false;
+            }
+
+            // Delete old Telegram message ONLY after Firebase sync succeeds
+            if (oldMsgId && oldMsgId !== newMsgId) {
+                deleteTelegramMessageSafe(oldMsgId).catch(() => {});
+            }
+            if (oldFileId && oldFileId !== newFileId) {
+                viewerPreloadMap.delete(oldFileId);
+                delete urlCache[oldFileId];
+                saveUrlCache();
+            }
+            if (oldThumbId && oldThumbId !== newThumbId) {
+                await deleteThumbFromCache(oldThumbId);
+            }
+            return true;
+        }
+
         async function startUploadTask(task) {
             task.status = "uploading";
             task.manualPause = false;
-            task.note = "";
+            if (!task.isEditorSave) task.note = "";
             activeUploadCount++;
             updateUploadFab();
             renderUploadQueue();
@@ -5078,7 +5496,7 @@
                 const isLarge = task.file.size > CHUNK_SIZE;
 
                 if (!isLarge) {
-                    const thumbBlob = await createMediaThumbnail(task.file);
+                    const thumbBlob = task.precomputedThumbBlob || await createMediaThumbnail(task.file);
                     if (task.status === "cancelled" || task.status === "paused") return;
 
                     const data = await uploadBlobWithRetry(task, task.file, task.name, thumbBlob, (loaded, total) => {
@@ -5090,6 +5508,9 @@
                         if (data && data.ok && data.result && data.result.message_id) {
                             deleteTelegramMessageSafe(String(data.result.message_id)).catch(() => {});
                         }
+                        if (task.editorTargetId) pendingReplaceIds.delete(task.editorTargetId);
+                        task.file = null;
+                        task.precomputedThumbBlob = null;
                         return;
                     }
                     if (task.status === "paused") return;
@@ -5098,25 +5519,66 @@
                         const r = data.result;
                         const doc = r.document || r.video || (r.photo ? r.photo[r.photo.length - 1] : null);
                         if (doc && doc.file_id) {
+                            const newMsgId = String(r.message_id);
+                            const newFileId = doc.file_id;
                             const thumbId = (doc.thumbnail && doc.thumbnail.file_id) || (doc.thumb && doc.thumb.file_id) || "";
-                            if (thumbId && thumbBlob) saveThumbToCache(thumbId, thumbBlob);
+                            if (thumbId && thumbBlob) await saveThumbToCache(thumbId, thumbBlob);
 
-                            const committed = await commitUploadedFileRecord(task, {
-                                type: "file",
-                                msgId: String(r.message_id),
-                                fileId: doc.file_id,
-                                name: task.name,
-                                size: task.file.size,
-                                path: task.targetPath,
-                                thumbFileId: thumbId,
-                                uploadedAt: Date.now()
-                            });
+                            let committed = false;
+                            if (task.isEditorSave && task.editorMode === "replace") {
+                                committed = await commitEditorReplaceRecord(task, newMsgId, newFileId, thumbId);
+                            } else {
+                                committed = await commitUploadedFileRecord(task, {
+                                    type: "file",
+                                    msgId: newMsgId,
+                                    fileId: newFileId,
+                                    name: task.name,
+                                    size: task.file.size,
+                                    path: task.targetPath,
+                                    thumbFileId: thumbId,
+                                    uploadedAt: Date.now()
+                                });
+                            }
+
                             if (committed) {
+                                const wasEditorReplace = Boolean(task.isEditorSave && task.editorMode === "replace");
+                                const wasEditorCopy = Boolean(task.isEditorSave && task.editorMode === "copy");
+                                const replacedId = task.editorTargetId || "";
+                                if (replacedId) pendingReplaceIds.delete(replacedId);
+
                                 task.status = "done";
                                 task.progress = 100;
+                                task.note = wasEditorReplace ? "Photo updated" : (wasEditorCopy ? "Edited copy saved" : "");
                                 task.file = null;
-                                await idbDeleteTask(task.id);
+                                task.precomputedThumbBlob = null;
+                                if (!task.isEditorSave) await idbDeleteTask(task.id);
+
                                 renderFiles({ keepScroll: true });
+
+                                if (isEditorOpen) {
+                                    if (wasEditorReplace) peState.viewerNeedsRefresh = true;
+                                    updateEditorNavUI();
+                                    updateEditorButtonsUI();
+                                } else if (isViewerOpen) {
+                                    if (wasEditorReplace && replacedId) {
+                                        const curItem = currentMediaList[currentMediaIndex];
+                                        const matchIdx = currentMediaList.findIndex(m => ensureItemId(m) === replacedId);
+                                        if (curItem && ensureItemId(curItem) === replacedId && matchIdx !== -1) {
+                                            showMediaAtIndex(matchIdx);
+                                        }
+                                    } else if (wasEditorCopy) {
+                                        const curItem = currentMediaList[currentMediaIndex];
+                                        if (curItem) {
+                                            document.getElementById("viewerCounter").innerText = `${currentMediaIndex + 1} / ${currentMediaList.length}`;
+                                            document.getElementById("btnPrevMedia").classList.toggle("hidden", currentMediaIndex === 0);
+                                            document.getElementById("btnNextMedia").classList.toggle("hidden", currentMediaIndex === currentMediaList.length - 1);
+                                        }
+                                    }
+                                }
+
+                                if (task.isEditorSave) {
+                                    showStatus(wasEditorReplace ? `Updated: ${task.name}` : `Saved copy: ${task.name}`);
+                                }
                             } else {
                                 task.status = "failed";
                                 task.note = "Sync failed — tap to retry";
@@ -5253,7 +5715,7 @@
             if (!task || !task.file) return;
             task.status = "queued";
             task.manualPause = false;
-            task.note = "";
+            task.note = task.isEditorSave ? (task.editorMode === "replace" ? "Edited (Replace)" : "Edited (Copy)") : "";
             updateUploadFab();
             renderUploadQueue();
             processUploadQueue();
@@ -5264,7 +5726,7 @@
                 if ((t.status === "paused" || t.status === "failed") && t.file) {
                     t.status = "queued";
                     t.manualPause = false;
-                    t.note = "";
+                    t.note = t.isEditorSave ? (t.editorMode === "replace" ? "Edited (Replace)" : "Edited (Copy)") : "";
                 }
             });
             updateUploadFab();
@@ -5278,9 +5740,13 @@
             const chunksToClean = Array.isArray(task.uploadedChunks) ? task.uploadedChunks.slice() : [];
             task.status = "cancelled";
             if (task.xhr) { try { task.xhr.abort(); } catch (e) {} }
+            if (task.editorTargetId) pendingReplaceIds.delete(task.editorTargetId);
+            task.file = null;
+            task.precomputedThumbBlob = null;
             idbDeleteTask(id);
             uploadTasks = uploadTasks.filter(t => t.id !== id);
             updateUploadFab();
+            if (isEditorOpen) updateEditorButtonsUI();
             renderUploadQueue();
             processUploadQueue();
             if (chunksToClean.length > 0) {
@@ -5298,13 +5764,17 @@
                         if (Array.isArray(t.uploadedChunks) && t.uploadedChunks.length > 0) {
                             allChunksToClean.push(...t.uploadedChunks);
                         }
+                        if (t.editorTargetId) pendingReplaceIds.delete(t.editorTargetId);
                         t.status = "cancelled";
                         if (t.xhr) { try { t.xhr.abort(); } catch (e) {} }
+                        t.file = null;
+                        t.precomputedThumbBlob = null;
                         idbDeleteTask(t.id);
                     }
                 });
                 uploadTasks = uploadTasks.filter(t => t.status === "done");
                 updateUploadFab();
+                if (isEditorOpen) updateEditorButtonsUI();
                 renderUploadQueue();
                 processUploadQueue();
                 if (allChunksToClean.length > 0) {
@@ -5322,6 +5792,7 @@
         }
 
         function updateUploadFab() {
+            updateEditorBgBadge();
             const fab = document.getElementById("fabUploads");
             const dot = document.getElementById("fabDot");
             const text = document.getElementById("fabText");
@@ -5367,7 +5838,7 @@
                     const div = document.createElement("div");
                     div.className = "queue-item";
 
-                    let statusText = "Waiting in queue...";
+                    let statusText = t.note ? `${t.note} • Waiting...` : "Waiting in queue...";
                     let statusCls = "";
                     if (t.status === "uploading") {
                         statusText = t.note ? `Uploading (${t.note})... ${t.progress}%` : `Uploading... ${t.progress}%`;
@@ -5432,7 +5903,9 @@
                         <div class="queue-status done"></div>
                     `;
                     div.querySelector(".queue-name").innerText = t.name;
-                    div.querySelector(".queue-status").innerText = "Uploaded to " + t.targetPath;
+                    div.querySelector(".queue-status").innerText = t.note
+                        ? `${t.note} • ${t.targetPath}`
+                        : ("Uploaded to " + t.targetPath);
                     body.appendChild(div);
                 });
             }
@@ -5461,7 +5934,10 @@
                     canvas.width = Math.round(img.width * scale);
                     canvas.height = Math.round(img.height * scale);
                     canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-                    canvas.toBlob(blob => resolve(blob), "image/jpeg", 0.72);
+                    canvas.toBlob(blob => {
+                        canvas.width = 0; canvas.height = 0;
+                        resolve(blob);
+                    }, "image/jpeg", 0.72);
                 };
                 img.onerror = () => { URL.revokeObjectURL(objUrl); resolve(null); };
                 img.src = objUrl;
@@ -5499,9 +5975,13 @@
                             canvas.height = Math.round(video.videoHeight * scale);
                             canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
                             if (!isCanvasMostlyBlack(canvas)) {
-                                canvas.toBlob(blob => done(blob), "image/jpeg", 0.72);
+                                canvas.toBlob(blob => {
+                                    canvas.width = 0; canvas.height = 0;
+                                    done(blob);
+                                }, "image/jpeg", 0.72);
                                 return;
                             }
+                            canvas.width = 0; canvas.height = 0;
                         }
                     } catch (e) {}
 
@@ -5761,6 +6241,9 @@
 
             document.getElementById("viewerDownloadBtn").onclick = () => downloadSingleFileProperly(item);
             document.getElementById("viewerDeleteBtn").onclick = () => {
+                if (isItemLockedForReplace(item)) {
+                    return showStatus("Wait for background photo edit upload to finish before deleting.");
+                }
                 openConfirm("Move to Recycle Bin?", `Move "${item.name}" to the Recycle Bin?`, "Move to Bin", "btn-danger", async () => {
                     await moveToTrash(item);
                     if (currentMediaList.length === 0) closeViewer();
@@ -5918,7 +6401,7 @@
             resetZoom();
         }
 
-        // --- Samsung One UI-Style Built-in Photo Editor Engine (v10.8.6) ---
+        // --- Minimal Samsung One UI-Style Built-in Photo Editor Engine (v10.8.8: BG Save + Top-Bar Next/Prev) ---
         const PE_PREVIEW_MAX_DIM = 1920;
         const PE_MAX_EXPORT_BYTES = 18.5 * 1024 * 1024;
         const PE_RULER_PX_PER_UNIT = 5;
@@ -5926,6 +6409,7 @@
 
         const peState = {
             item: null,
+            itemId: "",
             origBlob: null,
             origWidth: 0,
             origHeight: 0,
@@ -5942,8 +6426,39 @@
             crop: { x: 0, y: 0, w: 1, h: 1 },
             displayW: 0,
             displayH: 0,
-            loadSeq: 0
+            loadSeq: 0,
+            savedClean: false,
+            fetchController: null,
+            navDebounceTimer: null,
+            viewerNeedsRefresh: false
         };
+
+        function getEditablePhotosList() {
+            return currentMediaList.filter(m => isEditableImageFile(m));
+        }
+
+        function updateEditorNavUI() {
+            const pill = document.getElementById("peNavPill");
+            const countEl = document.getElementById("peNavCount");
+            const prevBtn = document.getElementById("pePrevBtn");
+            const nextBtn = document.getElementById("peNextBtn");
+            if (!pill || !countEl || !prevBtn || !nextBtn) return;
+
+            const list = getEditablePhotosList();
+            if (list.length <= 1 || !peState.itemId) {
+                pill.classList.add("hidden");
+                return;
+            }
+            const pos = list.findIndex(m => ensureItemId(m) === peState.itemId);
+            if (pos === -1) {
+                pill.classList.add("hidden");
+                return;
+            }
+            pill.classList.remove("hidden");
+            countEl.innerText = `${pos + 1} / ${list.length}`;
+            prevBtn.disabled = pos <= 0 || editorSaving;
+            nextBtn.disabled = pos >= list.length - 1 || editorSaving;
+        }
 
         function checkCanvasFilterSupport() {
             if (peCanvasFilterSupported !== null) return peCanvasFilterSupported;
@@ -6007,7 +6522,7 @@
             ctx.putImageData(imgData, 0, 0);
         }
 
-        function isEditorDirty() {
+        function hasEditorModifications() {
             const c = peState.crop;
             return (
                 peState.rotation !== 0 ||
@@ -6023,6 +6538,10 @@
             );
         }
 
+        function isEditorDirty() {
+            return !peState.savedClean && hasEditorModifications();
+        }
+
         function setEditorLoading(visible, text = "Loading photo...") {
             const el = document.getElementById("peLoading");
             const txt = document.getElementById("peLoadingText");
@@ -6031,14 +6550,15 @@
         }
 
         function updateEditorButtonsUI() {
+            const modified = hasEditorModifications();
             const dirty = isEditorDirty();
             const hasImage = Boolean(peState.previewSource);
             const resetBtn = document.getElementById("peResetBtn");
             const saveBtn = document.getElementById("peSaveBtn");
             const cmpBtn = document.getElementById("peCompareBtn");
-            if (resetBtn) resetBtn.disabled = !dirty || editorSaving;
+            if (resetBtn) resetBtn.disabled = !modified || editorSaving;
             if (saveBtn) saveBtn.disabled = !dirty || !hasImage || editorSaving;
-            if (cmpBtn) cmpBtn.style.visibility = (dirty && hasImage) ? "visible" : "hidden";
+            if (cmpBtn) cmpBtn.style.visibility = (modified && hasImage) ? "visible" : "hidden";
 
             const fh = document.getElementById("peFlipHBtn");
             const fv = document.getElementById("peFlipVBtn");
@@ -6064,6 +6584,7 @@
             document.querySelectorAll("#peRatioRow .pe-pill-btn").forEach(btn => {
                 btn.classList.toggle("active", btn.dataset.ratio === peState.cropRatio);
             });
+            updateEditorNavUI();
         }
 
         function updateEditorSliderUI() {
@@ -6126,8 +6647,9 @@
             const inner = document.getElementById("peStageInner");
             if (!stage || !inner || !peState.previewSource) return;
 
-            const padX = 32;
-            const padY = 36;
+            // Match .pe-stage CSS padding (8px 10px) exactly — no double margin
+            const padX = 20;
+            const padY = 16;
             const availW = Math.max(120, stage.clientWidth - padX);
             const availH = Math.max(120, stage.clientHeight - padY);
             const { w, h } = getRotatedPreviewDims();
@@ -6173,6 +6695,7 @@
 
         function setEditorCropRatio(ratioKey) {
             peState.cropRatio = ratioKey;
+            peState.savedClean = false;
             const r = getTargetCropRatioValue(ratioKey);
             if (r > 0 && peState.displayW > 0 && peState.displayH > 0) {
                 const W = peState.displayW;
@@ -6196,6 +6719,7 @@
 
         function editorRotate(delta) {
             if (!peState.previewSource || editorSaving) return;
+            peState.savedClean = false;
             peState.rotation = (peState.rotation + delta + 360) % 360;
             const tmp = peState.flipH;
             peState.flipH = peState.flipV;
@@ -6209,6 +6733,7 @@
 
         function editorFlip(axis) {
             if (!peState.previewSource || editorSaving) return;
+            peState.savedClean = false;
             if (axis === "h") peState.flipH = !peState.flipH;
             else peState.flipV = !peState.flipV;
             peState.crop = { x: 0, y: 0, w: 1, h: 1 };
@@ -6220,6 +6745,7 @@
 
         function resetPhotoEditor() {
             if (editorSaving) return;
+            peState.savedClean = false;
             peState.rotation = 0;
             peState.flipH = false;
             peState.flipV = false;
@@ -6249,22 +6775,21 @@
             });
         }
 
-        async function fetchCorsSafeImageBlob(item) {
+        async function fetchCorsSafeImageBlob(item, signal = null) {
             if (isPrivateMode()) {
-                const res = await fetchPrivateFile(item.fileId, item.name || "photo.jpg");
+                const res = await fetchPrivateFile(item.fileId, item.name || "photo.jpg", signal);
                 if (!res.ok) throw new Error("Fetch failed");
                 return await res.blob();
             }
             const tgUrl = await getTelegramDirectUrl(item.fileId);
+            if (signal && signal.aborted) throw new DOMException("Aborted", "AbortError");
             if (!tgUrl) throw new Error("Telegram URL unavailable");
-            const res = await fetch(buildWorkerUrl(tgUrl, item.name || "photo.jpg", false));
+            const res = await fetch(buildWorkerUrl(tgUrl, item.name || "photo.jpg", false), signal ? { signal } : {});
             if (!res.ok) throw new Error("Worker fetch failed");
             return await res.blob();
         }
 
-        function cleanupPhotoEditorResources() {
-            peState.loadSeq++;
-            peState.item = null;
+        function releaseEditorCanvasMemory() {
             peState.origBlob = null;
             peState.origWidth = 0;
             peState.origHeight = 0;
@@ -6283,15 +6808,31 @@
             if (stage) stage.classList.remove("comparing");
         }
 
-        async function openPhotoEditor() {
-            const item = currentMediaList[currentMediaIndex];
-            if (!isEditableImageFile(item)) return showStatus("This file cannot be edited.");
-            if (isEditorOpen) return;
+        function cleanupPhotoEditorResources() {
+            clearTimeout(peState.navDebounceTimer);
+            peState.navDebounceTimer = null;
+            if (peState.fetchController) {
+                try { peState.fetchController.abort(); } catch (e) {}
+                peState.fetchController = null;
+            }
+            peState.loadSeq++;
+            peState.item = null;
+            peState.itemId = "";
+            peState.savedClean = false;
+            peState.viewerNeedsRefresh = false;
+            releaseEditorCanvasMemory();
+        }
 
-            cleanupPhotoEditorResources();
+        async function loadPhotoIntoEditor(item, closeOnError = false) {
+            if (!isEditorOpen || !item) return;
+            if (peState.fetchController) {
+                try { peState.fetchController.abort(); } catch (e) {}
+                peState.fetchController = null;
+            }
+            releaseEditorCanvasMemory();
+
             peState.item = item;
-            peState.activeTab = "crop";
-            peState.activeAdjust = "brightness";
+            peState.itemId = ensureItemId(item);
             peState.rotation = 0;
             peState.flipH = false;
             peState.flipV = false;
@@ -6300,19 +6841,17 @@
             peState.saturation = 0;
             peState.cropRatio = "free";
             peState.crop = { x: 0, y: 0, w: 1, h: 1 };
-            editorSaving = false;
+            peState.savedClean = false;
 
             const seq = ++peState.loadSeq;
-            isEditorOpen = true;
-            document.body.classList.add("editor-open");
-            document.getElementById("photoEditorOverlay").classList.add("open");
-            history.pushState({ view: "editor" }, "");
-            switchEditorTab("crop");
+            const controller = new AbortController();
+            peState.fetchController = controller;
+
             updateEditorSliderUI();
             setEditorLoading(true, "Loading photo...");
 
             try {
-                const blob = await fetchCorsSafeImageBlob(item);
+                const blob = await fetchCorsSafeImageBlob(item, controller.signal);
                 if (!isEditorOpen || peState.loadSeq !== seq) return;
                 const img = await decodeBlobToImage(blob);
                 if (!isEditorOpen || peState.loadSeq !== seq) return;
@@ -6344,14 +6883,91 @@
                     updateEditorButtonsUI();
                 });
             } catch (e) {
+                if (e && e.name === "AbortError") return;
                 if (!isEditorOpen || peState.loadSeq !== seq) return;
                 setEditorLoading(false);
                 showStatus("Could not load photo for editing.");
-                closePhotoEditor(true);
+                if (closeOnError) closePhotoEditor(true);
+            } finally {
+                if (peState.fetchController === controller) peState.fetchController = null;
+            }
+        }
+
+        async function openPhotoEditor() {
+            const item = currentMediaList[currentMediaIndex];
+            if (!isEditableImageFile(item)) return showStatus("This file cannot be edited.");
+            if (isEditorOpen) return;
+
+            cleanupPhotoEditorResources();
+            peState.activeTab = "crop";
+            peState.activeAdjust = "brightness";
+            editorSaving = false;
+
+            isEditorOpen = true;
+            document.body.classList.add("editor-open");
+            document.getElementById("photoEditorOverlay").classList.add("open");
+            history.pushState({ view: "editor" }, "");
+            switchEditorTab("crop");
+            updateEditorBgBadge();
+
+            await loadPhotoIntoEditor(item, true);
+        }
+
+        function stepEditorPhoto(dir) {
+            if (!isEditorOpen || editorSaving) return;
+            const list = getEditablePhotosList();
+            if (list.length <= 1) return;
+            const curPos = list.findIndex(m => ensureItemId(m) === peState.itemId);
+            if (curPos === -1) return;
+            const nextPos = curPos + dir;
+            if (nextPos < 0 || nextPos >= list.length) return;
+            const targetItem = list[nextPos];
+
+            const proceedSwitch = () => {
+                clearTimeout(peState.navDebounceTimer);
+                if (peState.fetchController) {
+                    try { peState.fetchController.abort(); } catch (e) {}
+                    peState.fetchController = null;
+                }
+                peState.item = targetItem;
+                peState.itemId = ensureItemId(targetItem);
+                peState.savedClean = true;
+                releaseEditorCanvasMemory();
+                setEditorLoading(true, "Loading photo...");
+                updateEditorButtonsUI();
+
+                peState.navDebounceTimer = setTimeout(() => {
+                    peState.navDebounceTimer = null;
+                    if (isEditorOpen && peState.item === targetItem) {
+                        loadPhotoIntoEditor(targetItem, false);
+                    }
+                }, 180);
+            };
+
+            if (isEditorDirty()) {
+                openConfirm(
+                    "Discard Unsaved Edits?",
+                    "Switch to another photo without saving your current edits?",
+                    "Discard",
+                    "btn-danger",
+                    proceedSwitch
+                );
+            } else {
+                proceedSwitch();
+            }
+        }
+
+        function syncViewerAfterEditorClose(lastItemId, forceRefresh) {
+            if (!isViewerOpen || !lastItemId) return;
+            const nextIdx = currentMediaList.findIndex(m => ensureItemId(m) === lastItemId);
+            if (nextIdx !== -1 && (nextIdx !== currentMediaIndex || forceRefresh)) {
+                showMediaAtIndex(nextIdx);
             }
         }
 
         function closePhotoEditorInternal() {
+            const lastItemId = peState.itemId;
+            const forceRefresh = peState.viewerNeedsRefresh;
             isEditorOpen = false;
             editorSaving = false;
             setEditorLoading(false);
@@ -6359,6 +6975,7 @@
             if (ov) ov.classList.remove("open");
             document.body.classList.remove("editor-open");
             cleanupPhotoEditorResources();
+            syncViewerAfterEditorClose(lastItemId, forceRefresh);
         }
 
         function closePhotoEditor(popHistory = true) {
@@ -6391,7 +7008,7 @@
 
         function requestClosePhotoEditor() {
             if (!isEditorOpen) return;
-            if (editorSaving) return showStatus("Please wait, saving edited photo...");
+            if (editorSaving) return showStatus("Preparing edited photo...");
             if (isEditorDirty()) {
                 confirmDiscardEditor(false);
             } else {
@@ -6402,7 +7019,7 @@
         function handleEditorPopstate() {
             if (editorSaving) {
                 history.pushState({ view: "editor" }, "");
-                showStatus("Please wait, saving edited photo...");
+                showStatus("Preparing edited photo...");
                 return;
             }
             if (isEditorDirty()) {
@@ -6414,8 +7031,17 @@
 
         function openEditorSaveModal() {
             if (!isEditorOpen || editorSaving || !peState.previewSource || !isEditorDirty()) return;
+            if (getPendingEditorSaveCount() >= MAX_PENDING_EDITOR_SAVES) {
+                return showStatus(`Max ${MAX_PENDING_EDITOR_SAVES} edits uploading in background. Please wait a moment.`);
+            }
             const name = peState.item ? peState.item.name : "photo";
-            document.getElementById("editorSaveDesc").innerText = `Choose how to save changes to "${name}":`;
+            const locked = isItemLockedForReplace(peState.item);
+            document.getElementById("editorSaveDesc").innerText = `Save "${name}" in background so you can keep editing immediately:`;
+            const repBtn = document.getElementById("btnEditorSaveReplace");
+            if (repBtn) {
+                repBtn.disabled = locked;
+                repBtn.innerText = locked ? "Replace Original (Updating...)" : "Replace Original";
+            }
             openModal("editorSaveModal");
         }
 
@@ -6442,6 +7068,11 @@
             fileHistory.forEach(it => {
                 if (it.type !== "folder" && (it.path || "/") === folderPath && it.name) {
                     existing.add(it.name.toLowerCase());
+                }
+            });
+            uploadTasks.forEach(t => {
+                if (t.status !== "done" && t.status !== "cancelled" && t.targetPath === folderPath && t.name) {
+                    existing.add(t.name.toLowerCase());
                 }
             });
             let candidate = `${base} (edited)${ext}`;
@@ -6576,13 +7207,21 @@
 
         async function executeEditorSave(mode) {
             if (!isEditorOpen || editorSaving || !peState.item || !peState.origBlob) return;
+            if (getPendingEditorSaveCount() >= MAX_PENDING_EDITOR_SAVES) {
+                closeModal("editorSaveModal");
+                return showStatus(`Max ${MAX_PENDING_EDITOR_SAVES} edits uploading in background. Please wait.`);
+            }
+            const item = peState.item;
+            const itemId = ensureItemId(item);
+            if (mode === "replace" && pendingReplaceIds.has(itemId)) {
+                closeModal("editorSaveModal");
+                return showStatus("This photo is already updating in background.");
+            }
             closeModal("editorSaveModal");
 
-            const item = peState.item;
             editorSaving = true;
             updateEditorButtonsUI();
-            setEditorLoading(true, "Rendering full resolution...");
-            acquireWakeLock();
+            setEditorLoading(true, "Preparing photo...");
 
             try {
                 const { finalBlob, thumbBlob, finalExt } = await renderFullResEditedExport(item);
@@ -6591,108 +7230,47 @@
                     ? getEditedCopyName(item.name || "photo.jpg", folderPath, finalExt)
                     : (finalExt ? replaceFileExtension(item.name || "photo.jpg", finalExt) : (item.name || "photo.jpg"));
 
-                setEditorLoading(true, "Uploading edited photo...");
-                const uploadTaskStub = { status: "uploading", note: "", xhr: null };
-                const data = await uploadBlobWithRetry(uploadTaskStub, finalBlob, targetName, thumbBlob, (loaded, total) => {
-                    const pct = Math.round((loaded / total) * 100);
-                    setEditorLoading(true, `Uploading... ${pct}%`);
-                });
-
-                if (!data || !data.ok || !data.result) {
-                    throw new Error("Telegram upload failed");
-                }
-                const r = data.result;
-                const doc = r.document || r.video || (r.photo ? r.photo[r.photo.length - 1] : null);
-                if (!doc || !doc.file_id) {
-                    throw new Error("Invalid Telegram response");
+                if (mode === "replace") {
+                    pendingReplaceIds.add(itemId);
                 }
 
-                const newMsgId = String(r.message_id);
-                const newFileId = doc.file_id;
-                const newThumbId = (doc.thumbnail && doc.thumbnail.file_id) || (doc.thumb && doc.thumb.file_id) || "";
-                if (newThumbId && thumbBlob) await saveThumbToCache(newThumbId, thumbBlob);
+                const bgTask = {
+                    id: "ed_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+                    isEditorSave: true,
+                    editorMode: mode,
+                    editorTargetId: mode === "replace" ? itemId : "",
+                    editorTargetItem: mode === "replace" ? item : null,
+                    file: finalBlob,
+                    precomputedThumbBlob: thumbBlob || null,
+                    name: targetName,
+                    targetPath: folderPath,
+                    uploadedChunks: [],
+                    thumbFileId: "",
+                    replaceExisting: false,
+                    status: "queued",
+                    manualPause: false,
+                    progress: 0,
+                    note: mode === "replace" ? "Edited (Replace)" : "Edited (Copy)",
+                    xhr: null
+                };
 
-                setEditorLoading(true, "Syncing to TeleCloud...");
+                uploadTasks.push(bgTask);
+                peState.savedClean = true;
+                editorSaving = false;
+                setEditorLoading(false);
+                updateUploadFab();
+                renderUploadQueue();
+                updateEditorButtonsUI();
+                processUploadQueue();
 
-                if (mode === "copy") {
-                    const snap = snapshotState();
-                    const newRecord = {
-                        type: "file",
-                        msgId: newMsgId,
-                        fileId: newFileId,
-                        name: targetName,
-                        size: finalBlob.size,
-                        path: folderPath,
-                        thumbFileId: newThumbId,
-                        uploadedAt: Date.now()
-                    };
-                    const newId = ensureItemId(newRecord);
-                    fileHistory.push(newRecord);
-                    const ok = await fbPatchChannel({ [`files/${newId}`]: newRecord });
-                    if (!ok) {
-                        restoreSnapshot(snap);
-                        deleteTelegramMessageSafe(newMsgId).catch(() => {});
-                        throw new Error("Cloud sync failed");
-                    }
-
-                    closePhotoEditor(true);
-                    renderFiles({ keepScroll: true });
-                    if (isViewerOpen) {
-                        const newIdx = currentMediaList.indexOf(newRecord);
-                        if (newIdx !== -1) showMediaAtIndex(newIdx);
-                        else showMediaAtIndex(Math.min(currentMediaIndex, currentMediaList.length - 1));
-                    }
-                    showStatus(`Saved copy: ${targetName}`);
-                } else {
-                    const snap = snapshotState();
-                    const oldMsgId = item.msgId;
-                    const oldFileId = item.fileId;
-                    const oldThumbId = item.thumbFileId;
-                    const itemId = ensureItemId(item);
-
-                    item.msgId = newMsgId;
-                    item.fileId = newFileId;
-                    item.name = targetName;
-                    item.size = finalBlob.size;
-                    item.thumbFileId = newThumbId;
-
-                    const ok = await fbPatchChannel({ [`files/${itemId}`]: item });
-                    if (!ok) {
-                        restoreSnapshot(snap);
-                        deleteTelegramMessageSafe(newMsgId).catch(() => {});
-                        throw new Error("Cloud sync failed");
-                    }
-
-                    // Delete old Telegram file ONLY after Firebase sync succeeds
-                    if (oldMsgId && oldMsgId !== newMsgId) {
-                        deleteTelegramMessageSafe(oldMsgId).catch(() => {});
-                    }
-                    if (oldFileId) {
-                        viewerPreloadMap.delete(oldFileId);
-                        delete urlCache[oldFileId];
-                        saveUrlCache();
-                    }
-                    if (oldThumbId && oldThumbId !== newThumbId) {
-                        await deleteThumbFromCache(oldThumbId);
-                    }
-
-                    closePhotoEditor(true);
-                    renderFiles({ keepScroll: true });
-                    if (isViewerOpen) {
-                        const curIdx = currentMediaList.findIndex(m => m === item || (m.id && m.id === itemId));
-                        if (curIdx !== -1) showMediaAtIndex(curIdx);
-                    }
-                    showStatus("Photo updated.");
-                }
+                showStatus(mode === "copy"
+                    ? "Saving copy in background — you can keep editing."
+                    : "Updating photo in background — you can keep editing.");
             } catch (e) {
                 editorSaving = false;
                 setEditorLoading(false);
                 updateEditorButtonsUI();
-                showStatus((e && e.message) ? e.message : "Failed to save edited photo.");
-            } finally {
-                if (!uploadTasks.some(t => t.status === "uploading" || t.status === "queued" || t.status === "waiting")) {
-                    releaseWakeLock();
-                }
+                showStatus((e && e.message) ? e.message : "Failed to prepare edited photo.");
             }
         }
 
@@ -6732,6 +7310,7 @@
                     const now = Date.now();
                     if (now - rLastTap < 280) {
                         peState[peState.activeAdjust] = 0;
+                        peState.savedClean = false;
                         updateEditorSliderUI();
                         rLastTap = 0;
                         return;
@@ -6752,6 +7331,7 @@
                     const clamped = Math.max(-50, Math.min(50, raw));
                     if (clamped !== peState[peState.activeAdjust]) {
                         peState[peState.activeAdjust] = clamped;
+                        peState.savedClean = false;
                         updateEditorSliderUI();
                     }
                 });
@@ -6767,6 +7347,7 @@
                     const clamped = Math.max(-50, Math.min(50, (peState[peState.activeAdjust] || 0) + step));
                     if (clamped !== peState[peState.activeAdjust]) {
                         peState[peState.activeAdjust] = clamped;
+                        peState.savedClean = false;
                         updateEditorSliderUI();
                     }
                 }, { passive: false });
@@ -6870,6 +7451,7 @@
                         w: Math.max(0.05, Math.min(1, nw / W)),
                         h: Math.max(0.05, Math.min(1, nh / H))
                     };
+                    peState.savedClean = false;
                     renderEditorCropBox();
                     updateEditorButtonsUI();
                 });
@@ -7008,6 +7590,9 @@
                 if (e.key === "Escape") {
                     if (openModalStack.length > 0) closeModal(openModalStack[openModalStack.length - 1]);
                     else requestClosePhotoEditor();
+                } else if (openModalStack.length === 0) {
+                    if (e.key === "ArrowRight") stepEditorPhoto(1);
+                    else if (e.key === "ArrowLeft") stepEditorPhoto(-1);
                 }
                 return;
             }
@@ -7018,6 +7603,9 @@
         });
 
         async function moveToTrash(item) {
+            if (hasLockedItemInSelection([item])) {
+                return showStatus("Wait for background photo edit upload to finish before deleting.");
+            }
             const snap = snapshotState();
             const allToMove = collectWithNested([item], fileHistory);
             const updates = {};
